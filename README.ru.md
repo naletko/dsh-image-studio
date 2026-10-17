@@ -377,13 +377,13 @@ files/<id>.<ext>  сами файлы, имя — сгенерированный
 | Пакет | Версия |
 |---|---|
 | `dsh-image-studio` | версия из [package.json](package.json) |
-| Ядро DSH | `0.2.0-rc.2`, `0.2.0-rc.1` — см. [compatibility.json](compatibility.json) |
+| Ядро DSH | `0.2.1-rc.2`, `0.2.0-rc.2`, `0.2.0-rc.1` — см. [compatibility.json](compatibility.json) |
 | Node | `^22.19.0 \|\| >=24.0.0` |
 | React (поставляет харнесс) | `^18.2.0` |
-| `@deepseek-ai/cordis` | `4.0.1`–`4.0.4` |
-| `@deepseek-ai/dsh-client-ui-layout`, `…-sidebar` | `0.2.0-rc.2`, `0.2.0-rc.1`, `0.1.7-rc.2` |
-| `@deepseek-ai/dsh-client-ui-sidebar-right` | `0.2.0-rc.2`, `0.2.0-rc.1` |
-| `@deepseek-ai/dsh-tools` (для инструмента чата) | `0.2.0-rc.2`, `0.2.0-rc.1` |
+| `@deepseek-ai/cordis` | `4.0.1`–`4.0.5` |
+| `@deepseek-ai/dsh-client-ui-layout`, `…-sidebar` | `0.2.1-rc.2`, `0.2.0-rc.2`, `0.2.0-rc.1` |
+| `@deepseek-ai/dsh-client-ui-sidebar-right` | `0.2.1-rc.2`, `0.2.0-rc.2`, `0.2.0-rc.1` |
+| `@deepseek-ai/dsh-tools` (для инструмента чата) | `0.2.1-rc.2`, `0.2.0-rc.2`, `0.2.0-rc.1` |
 
 Windows и macOS поддерживаются одинаково: нет платформенного кода, нативных модулей и шага сборки — браузерная
 половина это обычный скрипт, который харнесс загружает сам, а единственная внешняя программа — ffmpeg для монтажа.

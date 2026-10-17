@@ -4,6 +4,16 @@ Notable changes to `dsh-image-studio`, newest first. The version in
 [package.json](package.json) is the one running; [compatibility.json](compatibility.json) lists the DSH cores each
 release was qualified against.
 
+## 0.4.1
+
+- **Works with DSH `0.2.1-rc.2` again.** The 0.2.1 core enforces the plugin's declared dsh requirements before it
+  mounts a bundle: an optional peer range that stopped at `0.2.0-rc.2` made the whole plugin look incompatible and
+  the core skipped it silently (no Images page, no sidebar entry). The manifest now declares `engines.dsh`
+  (`>=0.2.0-rc.1 <0.3.0`), which is the core's own forward-compatible gate, and the optional peers were widened to
+  the same `0.2.x` range. `compatibility.json` lists `0.2.1-rc.2` as the tested core.
+- No product behaviour changed: the page, the library switch, the local ComfyUI provider and the `image_generate`
+  tool are the same as 0.4.0.
+
 ## 0.4.0
 
 - **The gallery can live in a project.** `librarySource: workspace` puts the media in `<project>/dsh-media[/<subfolder>]`,
