@@ -4,6 +4,16 @@ Notable changes to `dsh-image-studio`, newest first. The version in
 [package.json](package.json) is the one running; [compatibility.json](compatibility.json) lists the DSH cores each
 release was qualified against.
 
+## 0.4.2
+
+- **Works with DSH `0.2.2-rc.3`.** 0.4.1 already declared `engines.dsh` (`>=0.2.0-rc.1 <0.3.0`), so the 0.2.2 core
+  admits the plugin without a version exemption; this release re-qualifies it against that core and records
+  `0.2.2-rc.3` in `compatibility.json`. No API the plugin uses changed between `0.2.1-rc.2` and `0.2.2-rc.3`: the
+  sidebar and layout slots, `sidebarRightTabs`, `ctx.tools`, `ctx.workspaceRegistry`, `ctx.credentials`, the
+  `webServer` routes and `ctx.pluginManager.installBundle` all keep the shapes 0.4.1 was built against.
+- No product behaviour changed: the page, the library switch, the local ComfyUI provider and the `image_generate`
+  tool are the same as 0.4.1.
+
 ## 0.4.1
 
 - **Works with DSH `0.2.1-rc.2` again.** The 0.2.1 core enforces the plugin's declared dsh requirements before it

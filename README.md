@@ -370,13 +370,13 @@ media is only read from paths rebuilt from a validated id.
 | Package | Version |
 |---|---|
 | `dsh-image-studio` | the version in [package.json](package.json) |
-| DSH core | `0.2.1-rc.2`, `0.2.0-rc.2`, `0.2.0-rc.1` — see [compatibility.json](compatibility.json) |
+| DSH core | `0.2.2-rc.3`, `0.2.1-rc.2`, `0.2.0-rc.2`, `0.2.0-rc.1` — see [compatibility.json](compatibility.json) |
 | Node | `^22.19.0 \|\| >=24.0.0` |
 | React (supplied by the harness) | `^18.2.0` |
 | `@deepseek-ai/cordis` | `4.0.1`–`4.0.5` |
-| `@deepseek-ai/dsh-client-ui-layout`, `…-sidebar` | `0.2.1-rc.2`, `0.2.0-rc.2`, `0.2.0-rc.1` |
-| `@deepseek-ai/dsh-client-ui-sidebar-right` | `0.2.1-rc.2`, `0.2.0-rc.2`, `0.2.0-rc.1` |
-| `@deepseek-ai/dsh-tools` (for the chat tool) | `0.2.1-rc.2`, `0.2.0-rc.2`, `0.2.0-rc.1` |
+| `@deepseek-ai/dsh-client-ui-layout`, `…-sidebar` | `0.2.2-rc.3`, `0.2.1-rc.2`, `0.2.0-rc.2`, `0.2.0-rc.1` |
+| `@deepseek-ai/dsh-client-ui-sidebar-right` | `0.2.2-rc.3`, `0.2.1-rc.2`, `0.2.0-rc.2`, `0.2.0-rc.1` |
+| `@deepseek-ai/dsh-tools` (for the chat tool) | `0.2.2-rc.3`, `0.2.1-rc.2`, `0.2.0-rc.2`, `0.2.0-rc.1` |
 
 Windows and macOS are both supported: no platform-specific code, no native modules and no build step — the browser half
 is a plain script the harness loads itself, and the only external program is ffmpeg for the montage.
