@@ -67,6 +67,7 @@ import {
 } from './lib/runware-catalog.js';
 import { RunwareError, runwareKeyProblem } from './lib/runware.js';
 import { generateRunwareImages } from './lib/runware-generate.js';
+import { IMAGE_DIRECTOR_SKILL } from './lib/director-skill.js';
 import {
 	UPDATE_CHECK_TTL_MS,
 	describeUpdate,
@@ -429,6 +430,17 @@ export function apply(ctx, config) {
 		runware: await describeKey(live.runwareKeyRef),
 	});
 
+	// The in-chat model picker is only useful when this composition mounts the
+	// Harness's interactive question surface. Keep it optional: a profile
+	// without it still gets the page, the tools and the plain-text fallback.
+	let userQuestions;
+	ctx.inject(['userQuestions'], (scope) => {
+		userQuestions = scope.userQuestions;
+		return () => {
+			userQuestions = undefined;
+		};
+	});
+
 	// The model-facing half: a person asks for a picture in the conversation and
 	// it lands in the library the page reads. The tool registry is optional, so
 	// the attachment goes through `ctx.inject`: a composition without `tools`
@@ -438,6 +450,16 @@ export function apply(ctx, config) {
 		resolveFalKey,
 		resolveRunwareKey,
 		resolveRoot: libraryRoot,
+		resolveUserQuestions: () => userQuestions,
+	});
+
+	// The art-director workflow is an embedded skill, so a plugin update brings
+	// it to every machine without a separate filesystem install.
+	ctx.inject(['skills'], (scope) => {
+		scope.effect(
+			() => scope.skills.register(IMAGE_DIRECTOR_SKILL),
+			'image-studio: skill image-studio-director',
+		);
 	});
 
 	/**

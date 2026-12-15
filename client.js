@@ -459,9 +459,9 @@ window.__ModuleLoader__.load({
 
 		/**
 		 * The plugin's own tile, the very shape `icon.svg` draws: one blue tile
-		 * with a white sun and a white ridge. It is the guide card's glyph in the
-		 * right sidebar and the chip's mark, which is where the plugin has to be
-		 * recognizable at 14px, so it keeps two white shapes and no outline.
+		 * with a sun, an AI sparkle and a ridge. It is the guide card's glyph in
+		 * the right sidebar and the chip's mark, which is where the plugin has to
+		 * be recognizable at 14px, so it keeps a compact silhouette and no outline.
 		 */
 		function MediaMark({ size = 26, className }) {
 			return h('svg', {
@@ -475,10 +475,12 @@ window.__ModuleLoader__.load({
 						h('stop', { offset: '1', stopColor: '#4a5fd6' })),
 					h('clipPath', { id: 'dsh-is-media-window' },
 						h('rect', { x: 6, y: 6, width: 52, height: 52, rx: 14 }))),
-				h('rect', { x: 6, y: 6, width: 52, height: 52, rx: 14, fill: 'url(#dsh-is-media-tile)' }),
-				h('g', { clipPath: 'url(#dsh-is-media-window)' },
-					h('circle', { cx: 23, cy: 23.5, r: 5.2, fill: '#ffffff' }),
-					h('path', { d: 'M0 58 L25 28 L37 43 L44 34 L66 58 Z', fill: '#ffffff' })));
+			h('rect', { x: 6, y: 6, width: 52, height: 52, rx: 14, fill: 'url(#dsh-is-media-tile)' }),
+			h('g', { clipPath: 'url(#dsh-is-media-window)' },
+				h('path', { d: 'M0 55 L14 40 L24 49 L32 41 L43 54 L54 43 L66 55 L66 66 L0 66 Z', fill: '#d6e5ff', fillOpacity: 0.55 }),
+				h('circle', { cx: 23.5, cy: 20.5, r: 5.5, fill: '#ffffff' }),
+				h('path', { d: 'M45.2 13.4 C45.7 16.8 47.4 18.5 50.8 19 C47.4 19.5 45.7 21.2 45.2 24.6 C44.7 21.2 43 19.5 39.6 19 C43 18.5 44.7 16.8 45.2 13.4 Z', fill: '#ffffff', fillOpacity: 0.9 }),
+				h('path', { d: 'M0 59 L24 32 L35 46 L43 37 L66 59 Z', fill: '#ffffff' })));
 		}
 
 		function IconStar({ size = 15, filled = false }) {

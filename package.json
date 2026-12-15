@@ -1,7 +1,7 @@
 {
   "name": "dsh-image-studio",
-  "version": "0.5.0",
-  "description": "An Images workspace for DeepSeek Harness: generate with Runware (Nano Banana, GPT Image, Kling, FLUX, Seedream and vector models) or fal.ai, compare prices before spending, keep every result, and animate the winner with Kling image-to-video.",
+  "version": "0.6.0",
+  "description": "An Images workspace for DeepSeek Harness: art-direct a scene, pick a Runware model from clickable priced choices in the chat, generate with Runware (Nano Banana, GPT Image, Kling, FLUX, Seedream and vector models) or fal.ai, keep every result, and animate the winner with Kling image-to-video.",
   "keywords": [
     "dsh-plugin",
     "deepseek-harness",
@@ -102,6 +102,6 @@
   },
   "scripts": {
     "test": "node test/runware-check.mjs && node test/host-check.mjs",
-    "check": "node --check index.js && node --check client.js && node --check lib/catalog.js && node --check lib/fal.js && node --check lib/gallery.js && node --check lib/library.js && node --check lib/local.js && node --check lib/montage.js && node --check lib/runware.js && node --check lib/runware-catalog.js && node --check lib/runware-generate.js && node --check lib/tool.js && node --check lib/update.js"
+    "check": "node --check index.js && node --check client.js && node --check lib/catalog.js && node --check lib/director-skill.js && node --check lib/fal.js && node --check lib/gallery.js && node --check lib/library.js && node --check lib/local.js && node --check lib/montage.js && node --check lib/runware.js && node --check lib/runware-catalog.js && node --check lib/runware-generate.js && node --check lib/tool.js && node --check lib/update.js"
   }
 }

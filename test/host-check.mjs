@@ -42,6 +42,12 @@ export function defineTool(options) {
 	if (output.schema.type !== 'object' || output.schema.additionalProperties !== false) {
 		throw new TypeError('a tool output must be an object-rooted, closed schema');
 	}
+	if (options.guidance !== undefined) {
+		const guidance = options.guidance;
+		if (typeof guidance !== 'object' || typeof guidance.order !== 'string' || typeof guidance.text !== 'string') {
+			throw new TypeError('tool guidance must be { order: section placement name, text: string }');
+		}
+	}
 	return options;
 }
 `;
@@ -146,6 +152,16 @@ async function waitForTool(registry, timeoutMs = 3000) {
 	return registry.registered[0];
 }
 
+/** Wait until a registry has all expected registrations from one mount. */
+async function waitForRegistrations(registry, count, timeoutMs = 3000) {
+	const deadline = Date.now() + timeoutMs;
+	while (registry.registered.length < count) {
+		if (Date.now() > deadline) throw new Error(`only ${registry.registered.length} of ${count} tools registered`);
+		await new Promise((resolve) => setTimeout(resolve, 5));
+	}
+	return registry.registered;
+}
+
 /** A request object with the surface the handler uses. */
 function makeRequest({ url, method = 'GET', body, address = '127.0.0.1', origin }) {
 	const req = new EventEmitter();
@@ -221,9 +237,11 @@ async function call(handler, request) {
  * @param options.workspaceRegistry - a stand-in for the project registry.
  * @param options.tools - a stand-in for the tool registry; omitted means a
  *   composition that mounts no tool service at all.
+ * @param options.userQuestions - a stand-in for the interactive question seam.
+ * @param options.skills - a stand-in for the skill registry.
  * @returns `{ handler, root, credentials, tools }`.
  */
-function mount({ credentials = fakeCredentials(), config = {}, pluginManager, workspaceRegistry, tools } = {}) {
+function mount({ credentials = fakeCredentials(), config = {}, pluginManager, workspaceRegistry, tools, userQuestions, skills } = {}) {
 	const root = path.join(import.meta.dirname, '.tmp', `host-${newId()}`);
 	fs.mkdirSync(root, { recursive: true });
 	process.env.DSH_IMAGE_STUDIO_HOME = root;
@@ -236,6 +254,8 @@ function mount({ credentials = fakeCredentials(), config = {}, pluginManager, wo
 	if (pluginManager !== undefined) services.pluginManager = pluginManager;
 	if (workspaceRegistry !== undefined) services.workspaceRegistry = workspaceRegistry;
 	if (tools !== undefined) services.tools = tools;
+	if (userQuestions !== undefined) services.userQuestions = userQuestions;
+	if (skills !== undefined) services.skills = skills;
 
 	const ctx = {
 		effect: (fn) => fn(),
@@ -1119,8 +1139,8 @@ test('the chat tool is registered exactly once, and a composition without a tool
 	const { handler } = mount({ tools });
 	const definition = await waitForTool(tools);
 
-	assert.equal(tools.registered.length, 2, 'the image tool and the Runware price menu are each registered once');
-	assert.deepEqual(tools.registered.map((entry) => entry.name).sort(), ['image_generate', 'runware_models']);
+	assert.equal(tools.registered.length, 3, 'the generator, price menu and clickable picker are each registered once');
+	assert.deepEqual(tools.registered.map((entry) => entry.name).sort(), ['image_generate', 'runware_choose', 'runware_models']);
 	assert.equal(definition.name, 'image_generate');
 	assert.equal(typeof definition.description, 'string');
 	assert.equal(typeof definition.execute, 'function');
@@ -1144,7 +1164,7 @@ test('the chat tool is registered exactly once, and a composition without a tool
 	// serves the Images page; that is the `ctx.inject(['tools'], …)` guarantee.
 	const plain = mount();
 	assert.equal(parse(await call(plain.handler, makeRequest({ url: '/api/image-studio/state' }))).ok, true);
-	assert.equal(tools.registered.length, 2, 'the second mount had no registry to register into');
+	assert.equal(tools.registered.length, 3, 'the second mount had no registry to register into');
 });
 
 test('the runware_models tool returns a priced menu without touching the network', async () => {
@@ -1186,6 +1206,105 @@ test('the Runware image tool refuses a budget below the estimate before reaching
 	} finally {
 		globalThis.fetch = realFetch;
 	}
+});
+
+test('runware_choose shows priced buttons through userQuestions and returns the clicked model', async () => {
+	const tools = fakeToolRegistry();
+	const requests = [];
+	const userQuestions = {
+		ask: async (request) => {
+			requests.push(request);
+			return { answers: [{ id: 'runware-model', selected: [request.questions[0].options[0].label] }] };
+		},
+	};
+	mount({ tools, userQuestions });
+	await waitForRegistrations(tools, 3);
+	const choose = tools.registered.find((entry) => entry.name === 'runware_choose');
+	assert.ok(choose, 'the clickable picker is registered');
+
+	const result = await choose.execute({
+		question: 'Какую модель использовать?',
+		header: 'Модель',
+		useCase: 'Кадры для вертикального ролика',
+		count: 5,
+		aspect: '16:9',
+		choices: [
+			{ model: 'google:gemini-nano-banana@3', tier: '2K', why: 'Лучший текст и финальный кадр' },
+			{ model: 'bfl:flux@3-image-klein', tier: '1024', why: 'Дешёвый черновик' },
+		],
+	}, { agent: { id: 'agent-1' } });
+
+	assert.equal(requests.length, 1);
+	assert.equal(requests[0].questions[0].question, 'Какую модель использовать?');
+	assert.equal(requests[0].questions[0].header, 'Модель');
+	assert.equal(requests[0].questions[0].detail, 'Кадры для вертикального ролика');
+	assert.equal(requests[0].questions[0].multiSelect, false);
+	assert.equal(requests[0].questions[0].options.length, 2);
+	assert.match(requests[0].questions[0].options[0].label, /Nano Banana 3.*\$0\.2520/);
+	assert.match(requests[0].questions[0].options[0].description, /Лучший текст.*\$0\.0504\/image × 5 = \$0\.2520/);
+	assert.equal(requests[0].agent.id, 'agent-1');
+
+	assert.equal(result.status, 'selected');
+	assert.equal(result.model, 'google:gemini-nano-banana@3');
+	assert.equal(result.tier, '2K');
+	assert.equal(result.estimatedTotal, 0.252);
+	assert.equal(result.perCallCount, 5);
+	assert.match(result.summary, /image_generate.*maxUsd:0\.252/);
+
+	const customRequests = [];
+	const customSurface = {
+		ask: async (request) => {
+			customRequests.push(request);
+			return { answers: [{ id: 'runware-model', selected: [], custom: 'Давай другой стиль' }] };
+		},
+	};
+	const customTools = fakeToolRegistry();
+	mount({ tools: customTools, userQuestions: customSurface });
+	await waitForRegistrations(customTools, 3);
+	const custom = await customTools.registered.find((entry) => entry.name === 'runware_choose').execute({
+		question: 'Какую модель?',
+		choices: [
+			{ model: 'google:gemini-nano-banana@3', tier: '1K' },
+			{ model: 'bfl:flux@3-image-klein', tier: '1024' },
+		],
+	}, {});
+	assert.equal(custom.status, 'custom');
+	assert.equal(custom.custom, 'Давай другой стиль');
+	assert.match(custom.summary, /no approval/);
+});
+
+test('runware_choose explains the plain-text fallback when the host has no interactive surface', async () => {
+	const tools = fakeToolRegistry();
+	mount({ tools });
+	await waitForRegistrations(tools, 3);
+	const choose = tools.registered.find((entry) => entry.name === 'runware_choose');
+	await assert.rejects(
+		choose.execute({
+			question: 'Какую модель?',
+			choices: [
+				{ model: 'google:gemini-nano-banana@3', tier: '1K' },
+				{ model: 'bfl:flux@3-image-klein', tier: '1024' },
+			],
+		}, {}),
+		/no interactive question surface/i,
+	);
+});
+
+test('the art-director skill registers when the skills service is mounted', async () => {
+	const tools = fakeToolRegistry();
+	const skills = {
+		registered: [],
+		register(skill) { this.registered.push(skill); return () => {}; },
+	};
+	mount({ tools, skills });
+	await waitForRegistrations(tools, 3);
+	const skill = skills.registered.find((entry) => entry.name === 'image-studio-director');
+	assert.ok(skill, 'image-studio-director is registered');
+	assert.match(skill.description, /motion design/i);
+	assert.match(skill.content, /runware_choose/);
+	assert.match(skill.content, /clickable buttons/);
+	assert.equal(skill.invocation.modelInvocable, true);
+	assert.equal(skill.source, 'runtime');
 });
 
 test('the chat tool reports a missing fal key as a readable error instead of touching the network', async () => {

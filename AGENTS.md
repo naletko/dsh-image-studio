@@ -1,7 +1,7 @@
 # Agent installation guide
 
 Use this guide when someone asks you to install, update, verify, or remove `dsh-image-studio` in a DeepSeek Harness
-profile. Current release: **dsh-image-studio@0.5.0**, qualified against DSH core **0.3.0-rc.2**.
+profile. Current release: **dsh-image-studio@0.6.0**, qualified against DSH core **0.3.0-rc.2**.
 
 ## Safety
 
@@ -129,12 +129,16 @@ dsh plugin --profile web add github:naletko/dsh-image-studio
 
 ## Generate from the conversation
 
-The plugin registers `runware_models` and `image_generate`, so the model can quote a Runware batch and then generate
-into the same library the page shows — the shared studio or the current project's media, depending on the chosen
-source. The expected flow is: call `runware_models` with `count` and `aspect`, show the person 2–4 suitable models with
-per-image price and total, let them choose, then call `image_generate` with `provider: "runware"`, the chosen model and
-`resolution`, and `maxUsd` equal to the approved total. A Runware estimate above `maxUsd` is refused before any request.
-`image_generate` also accepts `provider: "fal"`, `model` as a fal slug, `aspect`, `count`, `format` and `quality`.
+The plugin registers `runware_models`, `runware_choose` and `image_generate`, plus the embedded
+`image-studio-director` skill, so the model can art-direct a scene, quote a Runware batch, show clickable choices and
+then generate into the same library the page shows — the shared studio or the current project's media, depending on the
+chosen source. The expected flow is: ask only the essential scene/placement questions, call `runware_models` with
+`count` and `aspect`, call `runware_choose` with 2–4 shortlist entries recommended-first, let the person click, then call
+`image_generate` with `provider: "runware"`, the exact returned model/tier, and `maxUsd` equal to the approved total.
+`runware_choose` uses the Harness question surface and returns the selected model, price and next call; a custom or
+skipped answer is never approval. Without the surface it explains the plain-text fallback. A Runware estimate above
+`maxUsd` is refused before any request. `image_generate` also accepts `provider: "fal"`, `model` as a fal slug, `aspect`,
+`count`, `format` and `quality`.
 
 The result carries a summary, the provider, model and tier, the library root, a markdown link, estimates/reported cost
 when available, and every saved file with its size. Failures — no key, 401/404, a timeout, an empty answer, an

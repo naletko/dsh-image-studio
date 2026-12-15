@@ -25,6 +25,7 @@ jobs:
           node --check index.js
           node --check client.js
           node --check lib/catalog.js
+          node --check lib/director-skill.js
           node --check lib/fal.js
           node --check lib/gallery.js
           node --check lib/runware.js

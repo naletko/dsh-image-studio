@@ -53,9 +53,10 @@ Images
   fal endpoint slug (`owner/name`) in the plugin's own settings, and it appears in the picker like a built-in.
 - **A local ComfyUI is the second provider.** The **Provider** toggle can send a generation to a ComfyUI server you
   already have running — the plugin downloads nothing, no models, workflows or custom nodes.
-- **Two chat tools.** On a harness with the tools service, **`runware_models`** returns the model/price menu for the
-  batch the person is planning, and **`image_generate`** generates with Runware or fal and lands in the same library
-  the page reads. For Runware the approved total is passed as `maxUsd`; a request above it is refused before spending.
+- **A clickable model picker in the chat.** **`runware_models`** returns the priced menu, **`runware_choose`** shows
+  2–4 priced choices as buttons through the Harness question card, and **`image_generate`** spends only after the person
+  clicks one (or explicitly names a model). An embedded **`image-studio-director`** skill adds the art-director
+  questions for motion design and web work: scene, placement, aspect, drafts versus hero frames.
 - **Everything you ever generated is still there.** Results land in a studio folder on disk with an index beside them, so
   browsing costs nothing, survives a restart, and works while the provider is down. Favourites, prompt search and
   per-kind filters narrow the grid.
@@ -87,7 +88,9 @@ Images
 | A Runware account and API key | The Runware provider (the default). Browsing, importing, the montage and the local ComfyUI path need no key. |
 | A fal.ai account and API key (optional) | The fal.ai provider and Kling image-to-video. |
 | A local ComfyUI server (optional) | The **Local ComfyUI** provider only. The plugin connects to a server that is already running (by default `http://127.0.0.1:8188`) and downloads no models, workflows or nodes. |
-| `@deepseek-ai/dsh-tools` and the harness tools service (optional) | The `runware_models` and `image_generate` chat tools. Without either, the page and the plugin keep working. |
+| `@deepseek-ai/dsh-tools` and the harness tools service (optional) | The `runware_models`, `runware_choose` and `image_generate` chat tools. Without either, the page and the plugin keep working. |
+| The Harness interactive question surface (optional) | Clickable `runware_choose` buttons in the chat. Without it the model falls back to the same choices in plain text. |
+| The Harness skills service (optional) | The embedded `image-studio-director` art-director skill. Without it the tools still work. |
 | Windows or macOS | Both are supported. No native modules, no build step, no shell invocation; the only external process is ffmpeg, and only for the montage. |
 
 React 18 and the DSH client packages the page builds on are supplied by the harness as optional peer dependencies, so
@@ -237,19 +240,21 @@ workflows, no custom nodes. It only talks to a server that is already running, a
 
 ## Generate from the conversation
 
-On a harness that mounts the tools service and can load `@deepseek-ai/dsh-tools`, the plugin registers two chat tools.
-Both write into the same library the page shows — the shared studio or the current project's media, whichever source is
-selected. The tools are offered only when the composition mounts the tools service and the package can be loaded; without
-either, the plugin and the page keep working.
+On a harness that mounts the tools service and can load `@deepseek-ai/dsh-tools`, the plugin registers three chat tools
+plus an embedded art-director skill. The generation tools write into the same library the page shows — the shared
+studio or the current project's media, whichever source is selected. They are offered only when the composition mounts
+the tools service and the package can be loaded; without either, the plugin and the page keep working.
 
 ### The Runware workflow
 
 1. The person describes the image and how many they need.
 2. The model calls **`runware_models`** with `count` and `aspect`. The tool returns every curated model, its tiers,
    per-image prices and estimated totals, plus a readable summary.
-3. The model shows 2–4 suitable options with the price per image and the total — for example “Nano Banana 3, 2K:
-   $0.0504/image × 5 = $0.252”, or “FLUX 3 Klein, 1024 px: $0.0024/image × 5 = $0.012” — and asks which one to use.
-4. Only after the explicit choice does the model call **`image_generate`** with `provider: "runware"`, the chosen
+3. The model calls **`runware_choose`** with 2–4 priced choices and a question in the person's language. The Harness's
+   question card shows them as clickable buttons in the chat — for example
+   `Nano Banana 3 · 2K · 5 × $0.0504 = $0.252` and `FLUX 3 Klein · 1024 · 5 × $0.0024 = $0.012`. The recommended
+   option is put first.
+4. Only after the person clicks a choice does the model call **`image_generate`** with `provider: "runware"`, the chosen
    model, `resolution` tier, `count`, `format` and `maxUsd` equal to the approved total. A request whose published
    estimate exceeds `maxUsd` is refused before any network call, so a larger batch cannot silently exceed the budget.
 5. The result carries the stored files, the estimate and the cost Runware reports. If the reported cost is present, it is
@@ -257,6 +262,22 @@ either, the plugin and the page keep working.
 
 For token-billed GPT Image and measured FLUX runs the menu labels the number as an estimate; the actual charge may be
 higher or lower. The model should say so before the person approves.
+
+### Clickable choice and the art-director skill
+
+`runware_choose` returns the exact model AIR, tier, estimated total and the next `image_generate` call after the person
+clicks. It uses the same interactive question seam as the built-in `ask_user_question`: options are buttons, the person
+may type a custom answer, and skipping or typing is returned as `custom`/`skipped` — never as approval. The question and
+header are written in the person's language; labels stay numeric and compact so they read the same in every locale.
+Without an interactive question surface the tool explains that and the model falls back to the same choices in plain
+text.
+
+The plugin also registers **`image-studio-director`**, a model- and user-invocable skill shown in the session's skill catalog. It
+tells the model to act as art director before spending: for motion design think in shots, composition, lighting, camera
+and safe areas for titles; for web work think placement, crop, aspect and transparency. It asks only the questions that
+change the result, using clickable choices for scene/style decisions when the Harness offers them, then quotes with
+`runware_models`, lets the person pick with `runware_choose`, and only then generates. It prefers cheap 1K models for
+drafts and Nano Banana 3 / GPT Image 2.6 / 2K+ for final hero frames and text.
 
 ### `image_generate` parameters
 
@@ -280,7 +301,7 @@ A failure is a **failed tool call**, not a value: a missing key, an invalid or u
 empty answer, an unaffordable estimate, or a write error all raise a short human sentence. Those messages never contain
 the key and never contain this machine's file paths; a full path appears only in a successful result's markdown link.
 
-The two tools run the same generation modules and write into the same library root as the page — there is no second
+The generation tools run the same modules and write into the same library root as the page — there is no second
 implementation. A local ComfyUI generation is started from the page.
 
 ## Import by link
@@ -495,8 +516,11 @@ works, and that is what CI does.
   whatever your server already has is what it runs.
 - **`count > 1` locally is sequential.** One job per image with a different seed, so it takes proportionally longer.
 - **The chat tools need the tools service.** Without the harness tools service or the `@deepseek-ai/dsh-tools` package
-  neither `image_generate` nor `runware_models` is registered. Runware generation from the chat also requires a stored
-  Runware key and an explicitly approved `maxUsd`.
+  `image_generate`, `runware_models` and `runware_choose` are not registered. Runware generation from the chat also
+  requires a stored Runware key and an explicitly approved `maxUsd`.
+- **Interactive buttons need a live question surface.** `runware_choose` uses the Harness question card, which is
+  answerable from the normal conversation; a live child/subagent cannot ask the person there, so the main agent has to
+  own the choice. Without any question surface the model falls back to plain-text options.
 - **No reference-image input yet.** Image-to-image, editing, character consistency and masked edits are not exposed on
   the page, although both providers document those models.
 - **Custom fal endpoints get the documented field set.** A custom fal slug is driven with the same request shape as a

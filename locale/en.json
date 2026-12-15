@@ -1,6 +1,6 @@
 {
   "meta": {
     "title": "Image Studio",
-    "description": "Generate images with Runware (Nano Banana, GPT Image, Kling, FLUX, Seedream and vector models) or fal.ai, see prices before spending, keep every result in the shared studio or a project library, animate a still in Kling, and cut a video with ffmpeg. By Alex Naletko."
+    "description": "Generate images with Runware (Nano Banana, GPT Image, Kling, FLUX, Seedream and vector models) or fal.ai. In the chat, pick a priced model from clickable buttons, art-direct scenes, keep every result in the shared studio or a project library, animate a still in Kling, and cut a video with ffmpeg. By Alex Naletko."
   }
 }

@@ -4,6 +4,24 @@ Notable changes to `dsh-image-studio`, newest first. The version in
 [package.json](package.json) is the one running; [compatibility.json](compatibility.json) lists the DSH cores each
 release was qualified against.
 
+## 0.6.0
+
+- **Clickable model choice in the chat.** `runware_choose` asks through the Harness `userQuestions` seam — the same
+  question card as `ask_user_question` — with 2–4 priced Runware model/tier buttons, a question and header in the
+  person's language, and returns the exact model, tier and total after the click. A custom typed answer or a skipped
+  card is never treated as approval. Without an interactive surface it explains the plain-text fallback.
+- **Art-director workflow.** The plugin registers the model-invocable `image-studio-director` skill in the session's
+  catalog: for motion design and web work it asks only the scene questions that change the result, quotes with
+  `runware_models`, lets the person pick with `runware_choose`, and generates only with the approved `maxUsd`. It
+  prefers cheap 1K drafts and stronger 2K/4K or GPT Image choices for final frames.
+- **Clearer agent instructions.** Tool descriptions now point from `runware_models` to `runware_choose` and only then
+  to `image_generate`; the Runware picker's guidance carries the director workflow for motion design, web design and
+  drafts-versus-hero choices.
+- **Icon refresh.** The plugin tile keeps the shared blue gradient of the plugin set and gains an AI sparkle plus a
+  pale back ridge; the right-sidebar glyph uses the same drawing. The icon is still self-contained SVG.
+- **Tests and packaging.** `test/host-check.mjs` covers clicking an option, custom/skipped answers, the
+  no-question-surface fallback, and skill registration. `package.json`, CI syntax checks and both READMEs are updated.
+
 ## 0.5.0
 
 - **Runware is a first-class provider and the new default.** Generate through Runware's task API with an async submit
