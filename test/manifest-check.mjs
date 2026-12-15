@@ -109,6 +109,6 @@ test('the icon is a self-contained drawing', () => {
 
 test('compatibility.json claims only the cores the plugin was built for', () => {
 	const compatibility = JSON.parse(fs.readFileSync(path.join(packageRoot, 'compatibility.json'), 'utf8'));
-	assert.deepEqual(compatibility.releaseTargets, ['0.2.2-rc.3', '0.2.1-rc.2', '0.2.0-rc.2', '0.2.0-rc.1']);
-	assert.equal(compatibility.latestTested, '0.2.2-rc.3');
+	assert.deepEqual(compatibility.releaseTargets, ['0.3.0-rc.2']);
+	assert.equal(compatibility.latestTested, '0.3.0-rc.2');
 });

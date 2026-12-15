@@ -1,14 +1,14 @@
 # Agent installation guide
 
 Use this guide when someone asks you to install, update, verify, or remove `dsh-image-studio` in a DeepSeek Harness
-profile. Current release: **dsh-image-studio@0.4.2**, qualified against DSH cores **0.2.2-rc.3**, **0.2.1-rc.2**, **0.2.0-rc.2** and **0.2.0-rc.1**.
+profile. Current release: **dsh-image-studio@0.5.0**, qualified against DSH core **0.3.0-rc.2**.
 
 ## Safety
 
 - Confirm the target installation and the profile before touching anything.
 - Install the exact requested version; never a moving branch.
-- **Never print, echo, log, or commit the fal key.** If a key is needed, tell the person to paste it into the plugin's
-  settings card; do not ask for it in a message, do not write it into `cordis.patch.yml`, and do not `cat`
+- **Never print, echo, log, or commit a Runware or fal key.** If a key is needed, tell the person to paste it into the
+  plugin's settings card; do not ask for it in a message, do not write it into `cordis.patch.yml`, and do not `cat`
   `~/.dsh/.credentials.yaml` into a transcript.
 - Preserve conversations, attachments, other plugins, settings, and credentials.
 - Do not start, stop, or restart the harness without permission.
@@ -24,7 +24,8 @@ profile. Current release: **dsh-image-studio@0.4.2**, qualified against DSH core
    github:naletko/dsh-image-studio
    /absolute/path/to/dsh-image-studio
    ```
-3. Restart the harness only if the page asks for it. The sidebar should then show an **Images** entry.
+3. Restart the harness only if the page asks for it. The sidebar should then show an **Images** entry. Runware is the
+   default provider; fal.ai and a local ComfyUI remain available in the provider switch.
 
 **Terminal (profile not owned by the desktop app, or after the app is fully quit):**
 
@@ -37,22 +38,25 @@ dsh --profile web --dump-config                      # compose the tree without 
 The `desktop` profile is managed exclusively by the Electron application: while the app runs, `dsh plugin --profile
 desktop …` is refused. Use the Plugins page there.
 
-## Configure the fal key
+## Configure the keys
 
-The key is a credential reference (default `FAL_API_KEY`), never a configuration value. Two supported routes:
+Each key is a credential reference (default `RUNWARE_API_KEY` for Runware, `FAL_API_KEY` for fal), never a configuration
+value. Two supported routes:
 
-1. **Settings → Plugins → Images (fal.ai)** — paste `key_id:key_secret` and press Save. The plugin writes it through
-   `ctx.credentials`; the value is never returned to the page and never written into a config file.
+1. **Settings → Plugins → Image Studio** — paste the Runware key and, if needed, the fal `key_id:key_secret` and press
+   Save. The plugin writes each through `ctx.credentials`; a value is never returned to the page and never written into a
+   config file.
 2. Edit `~/.dsh/.credentials.yaml` directly (the store reloads on change, no restart needed):
    ```yaml
    version: 1
    refs:
+     RUNWARE_API_KEY: <runware-api-key>
      FAL_API_KEY: <key_id>:<key_secret>
    ```
-   `FAL_API_KEY` in the launching environment wins over the file, and is read-only for the app.
+   A key in the launching environment wins over the file, and is read-only for the app.
 
-The reference name can be changed with `falKeyRef` in the row configuration when a machine stores its keys under a
-different name.
+The reference names can be changed with `runwareKeyRef` / `falKeyRef` in the row configuration when a machine stores its
+keys under different names.
 
 ## Choose where the library lives
 
@@ -88,6 +92,7 @@ own files: never move, rewrite, or delete one unless they asked for it.
 node --check index.js && node --check client.js && node --check lib/library.js
 node test/catalog-check.mjs
 node test/fal-check.mjs
+node test/runware-check.mjs
 node test/gallery-check.mjs
 node test/montage-check.mjs
 node test/host-check.mjs
@@ -105,7 +110,8 @@ In a live session, with permission:
 3. Confirm `/api/image-studio/state` answers on loopback and that no response body contains the key.
 4. Only if they want it: select a still and press **Animate in Kling**, then **Montage** to assemble a cut.
 
-Do not spend the person's fal credits without asking first.
+Do not spend the person's Runware or fal credits without asking first, and use `runware_models` plus an approved `maxUsd`
+for any Runware generation from a conversation.
 
 ## Update
 
@@ -123,14 +129,18 @@ dsh plugin --profile web add github:naletko/dsh-image-studio
 
 ## Generate from the conversation
 
-The plugin registers an `image_generate` tool, so the model can generate into the same library the page shows — the
-shared studio or the current project's media, depending on the chosen source. Parameters: `prompt` (required), `aspect`
-(`1:1`, `4:3`, `3:4`, `16:9`, `9:16`), `count`, and `model` (any fal slug; defaults to the configured model). The
-result carries a summary, the model, the library root, a markdown link, and every saved file with its size.
+The plugin registers `runware_models` and `image_generate`, so the model can quote a Runware batch and then generate
+into the same library the page shows — the shared studio or the current project's media, depending on the chosen
+source. The expected flow is: call `runware_models` with `count` and `aspect`, show the person 2–4 suitable models with
+per-image price and total, let them choose, then call `image_generate` with `provider: "runware"`, the chosen model and
+`resolution`, and `maxUsd` equal to the approved total. A Runware estimate above `maxUsd` is refused before any request.
+`image_generate` also accepts `provider: "fal"`, `model` as a fal slug, `aspect`, `count`, `format` and `quality`.
 
-Failures — no key, 401/404, a timeout, an empty answer, a slug that is not `owner/name`, a write error — are thrown as
-short human sentences that never contain the key or this machine's paths. The tool is registered only when the
-composition mounts the tools service; without it the plugin and the page keep working.
+The result carries a summary, the provider, model and tier, the library root, a markdown link, estimates/reported cost
+when available, and every saved file with its size. Failures — no key, 401/404, a timeout, an empty answer, an
+unapproved budget, an unknown model, a write error — are thrown as short human sentences that never contain a key or
+this machine's paths. The tools are registered only when the composition mounts the tools service; without it the
+plugin and the page keep working.
 
 ## Generate on a local ComfyUI
 
@@ -164,8 +174,9 @@ Keep the causes separate, and report which one you proved:
   `package.json` (`dsh.bundle.patch`, and the row `name` equal to the package name).
 - **The page is missing but the plugin loaded** — the browser half did not apply: check the client console for the
   module id `dsh-image-studio`, and that `dsh.client.platform` is `web`.
-- **No images appear** — the key is unset (the page says so), the account has no fal credit, or fal rejected the
-  parameters; read the job's own error text from `/api/image-studio/job?id=…` rather than guessing.
+- **No images appear** — the active provider's key is unset (the page says so), the account has no credit, or the
+  provider rejected the parameters; read the job's own error text from `/api/image-studio/job?id=…` rather than
+  guessing. For Runware, confirm `RUNWARE_API_KEY` and that the selected model is in the bundled menu.
 - **Montage says ffmpeg is missing** — install ffmpeg, or set `ffmpegPath` in the row configuration.
 - **A project library looks empty** — read the `library` block of `/api/image-studio/state`: `source`, `workspace`,
   `root`, `git`. A project that was moved or renamed no longer validates, so the studio falls back to the shared one;

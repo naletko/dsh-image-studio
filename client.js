@@ -41,7 +41,7 @@ window.__ModuleLoader__.load({
 			ru: {
 				panel: 'Изображения',
 				title: 'Изображения',
-				subtitle: 'Генерация через fal.ai, галерея всех работ и оживление кадра в Kling',
+				subtitle: 'Генерация через Runware и fal.ai, галерея всех работ и оживление кадра в Kling',
 				promptPlaceholder: 'Опишите изображение…',
 				generate: 'Сгенерировать',
 				generateMore: 'Ещё раз',
@@ -51,6 +51,12 @@ window.__ModuleLoader__.load({
 				count: 'Вариантов',
 				quality: 'Качество',
 				resolution: 'Разрешение',
+				outputFormat: 'Формат файла',
+				priceEstimate: 'Оценка',
+				pricePerImage: 'за изображение',
+				totalFor: 'Итого за',
+				pricingChecked: 'Цены проверены',
+				pricingNote: 'Цены из документации Runware. Для моделей с оплатой по токенам и вычислениям итог ориентировочный; фактическую стоимость Runware сообщает после генерации.',
 				tabGallery: 'Галерея',
 				tabTemplates: 'Шаблоны',
 				tabMontage: 'Монтаж',
@@ -99,6 +105,8 @@ window.__ModuleLoader__.load({
 				videoRunning: 'Kling рендерит видео',
 				noKey: 'Ключ fal.ai не задан',
 				noKeyHint: 'Откройте настройки плагина и вставьте ключ key_id:key_secret — он ляжет в хранилище ключей DSH.',
+				noRunwareKey: 'Ключ Runware API не задан',
+				noRunwareKeyHint: 'Откройте настройки плагина и вставьте ключ Runware — он попадёт в хранилище ключей DSH.',
 				openSettings: 'Настройки',
 				templatesHint: 'Шаблон подставит промпт в поле — правьте под себя, {{subject}} это ваш объект.',
 				useTemplate: 'Взять шаблон',
@@ -106,10 +114,12 @@ window.__ModuleLoader__.load({
 				itemsCount: 'работ',
 				useAsIs: 'Сгенерировать по этому промпту',
 				errorGeneric: 'Что-то пошло не так',
-				settingsTitle: 'Изображения (fal.ai)',
-				settingsSummary: 'Ключ fal.ai, модель и формат по умолчанию',
+				settingsTitle: 'Image Studio',
+				settingsSummary: 'Ключи Runware и fal.ai, модели и формат по умолчанию',
 				keyLabel: 'Ключ fal.ai',
 				keyHint: 'Полная строка key_id:key_secret из fal.ai → Keys. Хранится в хранилище ключей DSH и никогда не попадает в файлы настроек.',
+				runwareKeyLabel: 'Ключ Runware API',
+				runwareKeyHint: 'Создайте ключ в runware.ai → API keys. Хранится в хранилище ключей DSH и никогда не попадает в файлы настроек.',
 				keyConfigured: 'Ключ сохранён',
 				keyMissing: 'Ключ не задан',
 				keyFromEnv: 'Ключ берётся из переменной окружения',
@@ -153,6 +163,7 @@ window.__ModuleLoader__.load({
 				// only connects to it — nothing is downloaded, and no key is involved.
 				provider: 'Провайдер',
 				providerFal: 'fal.ai',
+				providerRunware: 'Runware',
 				providerLocal: 'Локальный ComfyUI',
 				localUrl: 'Адрес ComfyUI',
 				localUrlHint: 'Только локальный адрес: 127.0.0.1, localhost или ::1',
@@ -183,7 +194,7 @@ window.__ModuleLoader__.load({
 			en: {
 				panel: 'Images',
 				title: 'Images',
-				subtitle: 'Generate with fal.ai, browse every result, and animate the winner with Kling',
+				subtitle: 'Generate with Runware and fal.ai, browse every result, and animate the winner with Kling',
 				promptPlaceholder: 'Describe an image…',
 				generate: 'Generate',
 				generateMore: 'Generate again',
@@ -193,6 +204,12 @@ window.__ModuleLoader__.load({
 				count: 'Variants',
 				quality: 'Quality',
 				resolution: 'Resolution',
+				outputFormat: 'File format',
+				priceEstimate: 'Estimate',
+				pricePerImage: 'per image',
+				totalFor: 'Total for',
+				pricingChecked: 'Prices checked',
+				pricingNote: 'Prices come from Runware\'s documentation. Token- and compute-billed models are estimates; Runware reports the actual cost after generation.',
 				tabGallery: 'Gallery',
 				tabTemplates: 'Templates',
 				tabMontage: 'Montage',
@@ -241,6 +258,8 @@ window.__ModuleLoader__.load({
 				videoRunning: 'Kling is rendering',
 				noKey: 'No fal.ai key yet',
 				noKeyHint: 'Open the plugin settings and paste key_id:key_secret — it goes into the DSH credential store.',
+				noRunwareKey: 'No Runware API key yet',
+				noRunwareKeyHint: 'Open the plugin settings and paste your Runware key — it goes into the DSH credential store.',
 				openSettings: 'Settings',
 				templatesHint: 'A template fills the prompt box — edit it freely; {{subject}} is your subject.',
 				useTemplate: 'Use template',
@@ -248,10 +267,12 @@ window.__ModuleLoader__.load({
 				itemsCount: 'items',
 				useAsIs: 'Generate with this prompt',
 				errorGeneric: 'Something went wrong',
-				settingsTitle: 'Images (fal.ai)',
-				settingsSummary: 'fal.ai key, default model and aspect',
+				settingsTitle: 'Image Studio',
+				settingsSummary: 'Runware and fal.ai keys, default models and aspect',
 				keyLabel: 'fal.ai key',
 				keyHint: 'The whole key_id:key_secret string from fal.ai → Keys. It is stored in the DSH credential store and never written into a settings file.',
+				runwareKeyLabel: 'Runware API key',
+				runwareKeyHint: 'Create a key at runware.ai → API keys. It is stored in the DSH credential store and never written into a settings file.',
 				keyConfigured: 'Key stored',
 				keyMissing: 'No key yet',
 				keyFromEnv: 'The key comes from an environment variable',
@@ -295,6 +316,7 @@ window.__ModuleLoader__.load({
 				// only connects to it — nothing is downloaded, and no key is involved.
 				provider: 'Provider',
 				providerFal: 'fal.ai',
+				providerRunware: 'Runware',
 				providerLocal: 'Local ComfyUI',
 				localUrl: 'ComfyUI address',
 				localUrlHint: 'Loopback only: 127.0.0.1, localhost or ::1',
@@ -809,6 +831,7 @@ window.__ModuleLoader__.load({
 			const dict = strings();
 			const [state, setState] = useState(null);
 			const [keyDraft, setKeyDraft] = useState('');
+			const [runwareKeyDraft, setRunwareKeyDraft] = useState('');
 			const [busy, setBusy] = useState(false);
 			const [message, setMessage] = useState('');
 			const [error, setError] = useState('');
@@ -821,7 +844,11 @@ window.__ModuleLoader__.load({
 					const body = await api('/state');
 					setState(body);
 					setDefaults({
+						provider: body.config.provider || 'runware',
 						defaultModel: body.config.defaultModel,
+						defaultRunwareModel: body.config.defaultRunwareModel,
+						defaultRunwareResolution: body.config.defaultRunwareResolution,
+						defaultRunwareFormat: body.config.defaultRunwareFormat,
 						defaultAspect: body.config.defaultAspect,
 						defaultCount: body.config.defaultCount,
 					});
@@ -837,35 +864,34 @@ window.__ModuleLoader__.load({
 
 			if (view === 'summary') return dict.settingsSummary;
 
-			const saveKey = async () => {
+			const writeKey = async (ref, value) => {
 				setBusy(true);
 				setError('');
 				setMessage('');
 				try {
-					const body = await api('/credentials', { method: 'POST', body: JSON.stringify({ value: keyDraft }) });
+					const body = await api('/credentials', { method: 'POST', body: JSON.stringify({ ref, value }) });
 					setState((current) => (current ? { ...current, credentials: body.credentials } : current));
-					setKeyDraft('');
 					setMessage(dict.saved);
+					return true;
 				} catch (failure) {
 					setError(failure.message);
+					return false;
 				} finally {
 					setBusy(false);
 				}
 			};
 
-			const clearKey = async () => {
-				setBusy(true);
-				setError('');
-				setMessage('');
-				try {
-					const body = await api('/credentials', { method: 'POST', body: JSON.stringify({ value: '' }) });
-					setState((current) => (current ? { ...current, credentials: body.credentials } : current));
-					setMessage(dict.saved);
-				} catch (failure) {
-					setError(failure.message);
-				} finally {
-					setBusy(false);
-				}
+			const saveFalKey = async () => {
+				if (await writeKey(state?.config?.falKeyRef || 'FAL_API_KEY', keyDraft)) setKeyDraft('');
+			};
+			const clearFalKey = async () => {
+				if (await writeKey(state?.config?.falKeyRef || 'FAL_API_KEY', '')) setKeyDraft('');
+			};
+			const saveRunwareKey = async () => {
+				if (await writeKey(state?.config?.runwareKeyRef || 'RUNWARE_API_KEY', runwareKeyDraft)) setRunwareKeyDraft('');
+			};
+			const clearRunwareKey = async () => {
+				if (await writeKey(state?.config?.runwareKeyRef || 'RUNWARE_API_KEY', '')) setRunwareKeyDraft('');
 			};
 
 			const saveDefaults = async () => {
@@ -885,46 +911,116 @@ window.__ModuleLoader__.load({
 			};
 
 			const fal = state && state.credentials ? state.credentials.fal : undefined;
-			const writable = fal ? fal.writable !== false : true;
-
-			return h('div', { className: 'dsh-is-settings' },
+			const runware = state && state.credentials ? state.credentials.runware : undefined;
+			const falWritable = fal ? fal.writable !== false : true;
+			const runwareWritable = runware ? runware.writable !== false : true;
+			const keyLabel = (credential, dict2) => (credential && credential.configured
+				? (credential.source === 'env' ? dict2.keyFromEnv : dict2.keyConfigured)
+				: dict2.keyMissing);
+			const keyBlock = ({ id, label, hint, credential, writable, draft, setDraft, onSave, onClear, placeholder }) => h('div', { key: id, className: 'dsh-is-section' },
 				h('div', { className: 'dsh-is-settings-status' },
-					h('span', { className: `dsh-is-dot ${fal && fal.configured ? 'dsh-is-dot-on' : 'dsh-is-dot-off'}` }),
-					h('span', null, fal && fal.configured
-						? (fal.source === 'env' ? dict.keyFromEnv : dict.keyConfigured)
-						: dict.keyMissing),
-					state && state.version ? h('span', { className: 'dsh-is-hint', style: { marginLeft: 'auto' } }, `v${state.version}`) : null),
-
+					h('span', { className: `dsh-is-dot ${credential && credential.configured ? 'dsh-is-dot-on' : 'dsh-is-dot-off'}` }),
+					h('span', null, keyLabel(credential, dict))),
 				h('div', { className: 'dsh-is-settings-row' },
-					h('label', { className: 'dsh-is-label', htmlFor: 'dsh-is-key' }, dict.keyLabel),
+					h('label', { className: 'dsh-is-label', htmlFor: id }, label),
 					h('input', {
-						id: 'dsh-is-key',
+						id,
 						className: 'dsh-is-input',
 						type: 'password',
 						autoComplete: 'off',
 						spellCheck: false,
-						value: keyDraft,
+						value: draft,
 						disabled: !writable || busy,
-						placeholder: writable ? 'key_id:key_secret' : dict.keyReadOnly,
-						onChange: (event) => setKeyDraft(event.target.value),
-						onKeyDown: (event) => { if (event.key === 'Enter' && keyDraft.trim() !== '') void saveKey(); },
+						placeholder: writable ? placeholder : dict.keyReadOnly,
+						onChange: (event) => setDraft(event.target.value),
+						onKeyDown: (event) => { if (event.key === 'Enter' && draft.trim() !== '') void onSave(); },
 					}),
-					h('p', { className: 'dsh-is-hint' }, dict.keyHint)),
-
+					h('p', { className: 'dsh-is-hint' }, hint)),
 				h('div', { className: 'dsh-is-row' },
-					h('button', { className: 'dsh-is-button dsh-is-button-primary', disabled: busy || keyDraft.trim() === '' || !writable, onClick: () => void saveKey() }, dict.save),
-					h('button', { className: 'dsh-is-button dsh-is-button-danger', disabled: busy || !writable, onClick: () => void clearKey() }, dict.clear)),
+					h('button', { className: 'dsh-is-button dsh-is-button-primary', disabled: busy || draft.trim() === '' || !writable, onClick: () => void onSave() }, dict.save),
+					h('button', { className: 'dsh-is-button dsh-is-button-danger', disabled: busy || !writable, onClick: () => void onClear() }, dict.clear)));
+
+			const chosenRunware = state && state.catalog && Array.isArray(state.catalog.runwareModels)
+				? (state.catalog.runwareModels.find((model) => model.id === defaults?.defaultRunwareModel) || state.catalog.runwareModels[0])
+				: null;
+
+			return h('div', { className: 'dsh-is-settings' },
+				state && state.version
+					? h('p', { className: 'dsh-is-hint', style: { margin: 0, textAlign: 'right' } }, `v${state.version}`)
+					: null,
+
+				keyBlock({
+					id: 'dsh-is-key',
+					label: dict.keyLabel,
+					hint: dict.keyHint,
+					credential: fal,
+					writable: falWritable,
+					draft: keyDraft,
+					setDraft: setKeyDraft,
+					onSave: saveFalKey,
+					onClear: clearFalKey,
+					placeholder: 'key_id:key_secret',
+				}),
+				keyBlock({
+					id: 'dsh-is-key-runware',
+					label: dict.runwareKeyLabel,
+					hint: dict.runwareKeyHint,
+					credential: runware,
+					writable: runwareWritable,
+					draft: runwareKeyDraft,
+					setDraft: setRunwareKeyDraft,
+					onSave: saveRunwareKey,
+					onClear: clearRunwareKey,
+					placeholder: 'Runware API key',
+				}),
 
 				state && state.storage ? h('p', { className: 'dsh-is-hint' }, `${dict.outputDir}: ${state.storage.root}`) : null,
 
 				h('div', { className: 'dsh-is-section' },
 					h('h3', null, dict.defaultsTitle),
 					state ? h('div', { className: 'dsh-is-row' },
-						h('span', { className: 'dsh-is-field' }, dict.model,
+						h('span', { className: 'dsh-is-field' }, dict.provider,
 							h('select', {
-								value: defaults ? defaults.defaultModel : '',
-								onChange: (event) => setDefaults({ ...defaults, defaultModel: event.target.value }),
-							}, state.catalog.imageModels.map((model) => h('option', { key: model.id, value: model.id }, model.label)))),
+								value: defaults ? defaults.provider : 'runware',
+								onChange: (event) => setDefaults({ ...defaults, provider: event.target.value }),
+							}, [
+								['runware', dict.providerRunware],
+								['fal', dict.providerFal],
+								['local', dict.providerLocal],
+							].map(([value, label]) => h('option', { key: value, value }, label)))),
+						defaults && defaults.provider === 'runware'
+							? h('span', { className: 'dsh-is-field' }, dict.model,
+								h('select', {
+									value: defaults.defaultRunwareModel,
+									onChange: (event) => {
+										const pick = state.catalog.runwareModels.find((model) => model.id === event.target.value);
+										setDefaults({
+											...defaults,
+											defaultRunwareModel: event.target.value,
+											defaultRunwareResolution: pick && pick.tiers.some((tier) => tier.id === defaults.defaultRunwareResolution)
+												? defaults.defaultRunwareResolution
+												: pick ? pick.defaultTier : defaults.defaultRunwareResolution,
+											defaultRunwareFormat: pick && pick.formats.includes(defaults.defaultRunwareFormat)
+												? defaults.defaultRunwareFormat
+												: pick ? pick.defaultFormat : defaults.defaultRunwareFormat,
+										});
+									},
+								}, state.catalog.runwareModels.map((model) => h('option', { key: model.id, value: model.id }, model.label))))
+							: null,
+						defaults && defaults.provider === 'fal'
+							? h('span', { className: 'dsh-is-field' }, dict.model,
+								h('select', {
+									value: defaults.defaultModel,
+									onChange: (event) => setDefaults({ ...defaults, defaultModel: event.target.value }),
+								}, state.catalog.imageModels.map((model) => h('option', { key: model.id, value: model.id }, model.label))))
+							: null,
+						defaults && defaults.provider === 'runware' && chosenRunware
+							? h('span', { className: 'dsh-is-field' }, dict.resolution,
+								h('select', {
+									value: defaults.defaultRunwareResolution,
+									onChange: (event) => setDefaults({ ...defaults, defaultRunwareResolution: event.target.value }),
+								}, chosenRunware.tiers.map((tier) => h('option', { key: tier.id, value: tier.id }, tier.label))))
+							: null,
 						h('span', { className: 'dsh-is-field' }, dict.aspect,
 							h('select', {
 								value: defaults ? defaults.defaultAspect : '1:1',
@@ -1575,6 +1671,7 @@ window.__ModuleLoader__.load({
 			const [count, setCount] = useState(1);
 			const [quality, setQuality] = useState('');
 			const [resolution, setResolution] = useState('');
+			const [format, setFormat] = useState('');
 			const [job, setJob] = useState(null);
 			const [error, setError] = useState('');
 			const [notice, setNotice] = useState('');
@@ -1608,7 +1705,19 @@ window.__ModuleLoader__.load({
 				try {
 					const body = await api('/state');
 					setState(body);
-					setModel((current) => current || body.config.defaultModel);
+					if (!providerChosen.current) {
+						const initialProvider = body.config.provider === 'fal' || body.config.provider === 'local'
+							? body.config.provider
+							: 'runware';
+						setProvider(initialProvider);
+						setModel((current) => current || (
+							initialProvider === 'runware'
+								? body.config.defaultRunwareModel
+								: initialProvider === 'fal' ? body.config.defaultModel : ''
+						));
+						setResolution((current) => current || (initialProvider === 'runware' ? body.config.defaultRunwareResolution : ''));
+						setFormat((current) => current || (initialProvider === 'runware' ? body.config.defaultRunwareFormat : ''));
+					}
 					setAspect((current) => (current === '1:1' ? body.config.defaultAspect : current));
 					setCount((current) => (current === 1 ? body.config.defaultCount : current));
 				} catch (failure) {
@@ -1651,7 +1760,11 @@ window.__ModuleLoader__.load({
 			// The local provider's own state. It comes after `useUpdate` on purpose:
 			// the render suite seeds hook cells by index, and a state added above
 			// `useUpdate` would shift the update hook's cell.
-			const [provider, setProvider] = useState('fal');
+			const [provider, setProvider] = useState('runware');
+			// Effects run after render, so `providerChosen` may be read inside the
+			// state loader defined above; it guards the one-time adoption of the
+			// configured provider from overriding a choice the person just made.
+			const providerChosen = useRef(false);
 			const [localUrl, setLocalUrl] = useState('');
 			const [localStatus, setLocalStatus] = useState(null);
 			const [localBusy, setLocalBusy] = useState(false);
@@ -1753,14 +1866,71 @@ window.__ModuleLoader__.load({
 				}
 			};
 
-			const catalog = state ? state.catalog : null;			const selectedModel = catalog ? catalog.imageModels.find((entry) => entry.id === model) || catalog.imageModels[0] : null;
-			const keyReady = state ? Boolean(state.credentials && state.credentials.fal && state.credentials.fal.configured) : true;
-			// A local server has no key at all, so the key banner and the generate
-			// button's guard apply to the fal path only.
-			const keyNeeded = provider === 'fal';
+			const catalog = state ? state.catalog : null;
+			const falModels = catalog && Array.isArray(catalog.imageModels) ? catalog.imageModels : [];
+			const runwareModels = catalog && Array.isArray(catalog.runwareModels) ? catalog.runwareModels : [];
+			const selectedModel = provider === 'runware'
+				? (runwareModels.find((entry) => entry.id === model) || runwareModels[0] || null)
+				: provider === 'fal'
+					? (falModels.find((entry) => entry.id === model) || falModels[0] || null)
+					: null;
+			const selectedTier = provider === 'runware' && selectedModel
+				? (selectedModel.tiers.find((tier) => tier.id === resolution)
+					|| selectedModel.tiers.find((tier) => tier.id === selectedModel.defaultTier)
+					|| selectedModel.tiers[0]
+					|| null)
+				: null;
+			const estimateCount = provider === 'runware' && selectedModel && selectedModel.supportsCount === false ? 1 : count;
+			const estimate = provider === 'runware' && selectedModel && selectedTier
+				? {
+					pricePerImage: selectedTier.pricePerImage,
+					total: Math.round(selectedTier.pricePerImage * estimateCount * 1e6) / 1e6,
+					exact: selectedModel.priceBasis === 'fixed',
+				}
+				: null;
+			const keyReady = state
+				? (provider === 'local' ? true : Boolean(state.credentials && state.credentials[provider] && state.credentials[provider].configured))
+				: true;
+			// The local server has no key, so the banner and the button guard apply
+			// to the two hosted providers only.
+			const keyNeeded = provider === 'runware' || provider === 'fal';
 			const localAddress = localUrl || (state && state.config && state.config.localUrl) || '';
 			const busy = job !== null && job.status !== 'done' && job.status !== 'error';
 			const readyItems = job && Array.isArray(job.items) ? job.items.length : 0;
+
+			/** Switch provider and bring that provider's model and tier into the pickers. */
+			const switchProvider = (next) => {
+				providerChosen.current = true;
+				setProvider(next);
+				const cfg = state && state.config ? state.config : {};
+				if (next === 'runware') {
+					const entry = runwareModels.find((candidate) => candidate.id === cfg.defaultRunwareModel) || runwareModels[0];
+					setModel(entry ? entry.id : '');
+					if (entry) {
+						const tier = entry.tiers.find((candidate) => candidate.id === cfg.defaultRunwareResolution)
+							|| entry.tiers.find((candidate) => candidate.id === entry.defaultTier)
+							|| entry.tiers[0];
+						setResolution(tier ? tier.id : '');
+						setFormat(entry.formats.includes(cfg.defaultRunwareFormat) ? cfg.defaultRunwareFormat : entry.defaultFormat);
+					}
+				} else if (next === 'fal') {
+					setModel(cfg.defaultModel || (falModels[0] ? falModels[0].id : ''));
+					setQuality('');
+					setResolution('');
+				} else {
+					setModel('');
+				}
+			};
+
+			/** Pick a Runware model and move to its default tier when the old one is not offered. */
+			const chooseRunwareModel = (id) => {
+				setModel(id);
+				const entry = runwareModels.find((candidate) => candidate.id === id);
+				if (entry) {
+					if (!entry.tiers.some((tier) => tier.id === resolution)) setResolution(entry.defaultTier);
+					if (!entry.formats.includes(format)) setFormat(entry.defaultFormat);
+				}
+			};
 
 			const generate = async () => {
 				if (prompt.trim() === '') {
@@ -1775,13 +1945,17 @@ window.__ModuleLoader__.load({
 						body: JSON.stringify({
 							provider,
 							prompt,
-							// The fal catalogue means nothing to a local graph, and a local
-							// server has no key: only the fields the chosen path uses travel.
-							model: provider === 'fal' ? (model || undefined) : undefined,
+							// Each provider gets only the fields its path understands.
+							model: provider === 'runware'
+								? (selectedModel ? selectedModel.id : undefined)
+								: provider === 'fal' ? (model || undefined) : undefined,
 							aspect,
-							count,
+							count: provider === 'runware' ? estimateCount : count,
 							quality: provider === 'fal' ? (quality || undefined) : undefined,
-							resolution: provider === 'fal' ? (resolution || undefined) : undefined,
+							resolution: provider === 'runware'
+								? (selectedTier ? selectedTier.id : undefined)
+								: provider === 'fal' ? (resolution || undefined) : undefined,
+							format: provider === 'runware' && selectedModel ? (format || selectedModel.defaultFormat) : undefined,
 						}),
 					});
 					setJob(body.job);
@@ -1854,7 +2028,9 @@ window.__ModuleLoader__.load({
 
 				!keyReady && keyNeeded && state
 					? h('div', { className: 'dsh-is-banner dsh-is-banner-error' },
-						h('span', null, `${dict.noKey}. ${dict.noKeyHint}`))
+						h('span', null, provider === 'runware'
+							? `${dict.noRunwareKey}. ${dict.noRunwareKeyHint}`
+							: `${dict.noKey}. ${dict.noKeyHint}`))
 					: null,
 				error !== ''
 					? h('div', { className: 'dsh-is-banner dsh-is-banner-error' },
@@ -1883,18 +2059,28 @@ window.__ModuleLoader__.load({
 								h('span', { style: { display: 'flex', gap: '6px' } },
 									h('button', {
 										className: 'dsh-is-chip',
+										'aria-pressed': provider === 'runware',
+										onClick: () => switchProvider('runware'),
+									}, dict.providerRunware),
+									h('button', {
+										className: 'dsh-is-chip',
 										'aria-pressed': provider === 'fal',
-										onClick: () => setProvider('fal'),
+										onClick: () => switchProvider('fal'),
 									}, dict.providerFal),
 									h('button', {
 										className: 'dsh-is-chip',
 										'aria-pressed': provider === 'local',
-										onClick: () => setProvider('local'),
+										onClick: () => switchProvider('local'),
 									}, dict.providerLocal)))
 							: null,
+						catalog && provider === 'runware' ? h('span', { className: 'dsh-is-field' }, dict.model,
+							h('select', {
+								value: selectedModel ? selectedModel.id : '',
+								onChange: (event) => chooseRunwareModel(event.target.value),
+							}, runwareModels.map((entry) => h('option', { key: entry.id, value: entry.id }, entry.label)))) : null,
 						catalog && provider === 'fal' ? h('span', { className: 'dsh-is-field' }, dict.model,
 							h('select', { value: model, onChange: (event) => setModel(event.target.value) },
-								catalog.imageModels.map((entry) => h('option', { key: entry.id, value: entry.id }, entry.custom ? `${entry.label} ${dict.modelCustom}` : entry.label))),
+								falModels.map((entry) => h('option', { key: entry.id, value: entry.id }, entry.custom ? `${entry.label} ${dict.modelCustom}` : entry.label))),
 							h('button', {
 								className: 'dsh-is-chip',
 								'aria-pressed': modelOpen,
@@ -1905,8 +2091,25 @@ window.__ModuleLoader__.load({
 							h('select', { value: aspect, onChange: (event) => setAspect(event.target.value) },
 								catalog.aspects.map((entry) => h('option', { key: entry, value: entry }, entry)))) : null,
 						h('span', { className: 'dsh-is-field' }, dict.count,
-							h('select', { value: String(count), onChange: (event) => setCount(Number(event.target.value)) },
-								[1, 2, 3, 4, 6, 8].map((value) => h('option', { key: value, value: String(value) }, String(value))))),
+							h('select', {
+								value: String(provider === 'runware' && selectedModel && selectedModel.supportsCount === false ? 1 : count),
+								disabled: provider === 'runware' && selectedModel && selectedModel.supportsCount === false,
+								onChange: (event) => setCount(Number(event.target.value)),
+							}, [1, 2, 3, 4, 6, 8].map((value) => h('option', { key: value, value: String(value) }, String(value))))),
+						provider === 'runware' && selectedModel && selectedModel.tiers.length > 0
+							? h('span', { className: 'dsh-is-field' }, dict.resolution,
+								h('select', {
+									value: selectedTier ? selectedTier.id : '',
+									onChange: (event) => setResolution(event.target.value),
+								}, selectedModel.tiers.map((tier) => h('option', { key: tier.id, value: tier.id }, tier.label))))
+							: null,
+						provider === 'runware' && selectedModel && selectedModel.formats.length > 0
+							? h('span', { className: 'dsh-is-field' }, dict.outputFormat,
+								h('select', {
+									value: selectedModel.formats.includes(format) ? format : selectedModel.defaultFormat,
+									onChange: (event) => setFormat(event.target.value),
+								}, selectedModel.formats.map((entry) => h('option', { key: entry, value: entry }, entry))))
+							: null,
 						selectedModel && provider === 'fal' && selectedModel.qualities.length > 0
 							? h('span', { className: 'dsh-is-field' }, dict.quality,
 								h('select', { value: quality, onChange: (event) => setQuality(event.target.value) },
@@ -1931,6 +2134,13 @@ window.__ModuleLoader__.load({
 							disabled: busy || (keyNeeded && !keyReady),
 							onClick: () => void generate(),
 						}, busy ? dict.generateMore : dict.generate))),
+				estimate && selectedModel
+					? h('div', { className: 'dsh-is-chips', title: selectedModel.note },
+						h('span', { className: 'dsh-is-hint' },
+							`${dict.priceEstimate}: $${estimate.pricePerImage.toFixed(4)} ${dict.pricePerImage} × ${estimateCount} = $${estimate.total.toFixed(4)}`
+							+ (estimate.exact ? '' : ' *')
+							+ ` · ${dict.pricingChecked} ${catalog.runwarePricingAsOf}`))
+					: null,
 
 				// The local provider's own row: the address, the one control that proves
 				// whether anything is listening there, and that answer verbatim.

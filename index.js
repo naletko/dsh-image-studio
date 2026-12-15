@@ -1,10 +1,10 @@
 /**
  * dsh-image-studio — host half.
  *
- * The plugin turns fal.ai into a first-class studio inside DeepSeek Harness:
+ * The plugin turns Runware and fal.ai into one studio inside DeepSeek Harness:
  * one HTTP surface the Images page talks to, one on-disk gallery, and one place
- * where the fal key lives — the harness credential store, never a config file
- * and never a response body.
+ * where the provider keys live — the harness credential store, never a config
+ * file and never a response body. Runware is the default provider.
  *
  * Surface (all under `/api/image-studio`, all loopback-only):
  *
@@ -12,11 +12,11 @@
  *   GET  /gallery?kind=&q=&favorite=     the index the page renders
  *   GET  /file?id=                       media bytes for one entry
  *   GET  /workspaces                     the projects the page may point the library at
- *   POST /credentials                    store or clear the fal key (write-only)
+ *   POST /credentials                    store or clear a configured provider key (write-only)
  *   POST /config                         non-secret defaults, including the library source
  *   POST /gitignore                      add `dsh-media/` to the chosen project's .gitignore
  *   GET  /local/status                   whether the configured ComfyUI answers
- *   POST /generate                       queue a text-to-image job (fal or local)
+ *   POST /generate                       queue a text-to-image job (Runware, fal or local)
  *   POST /video                          queue an image-to-video (Kling) job
  *   GET  /job?id=                        job progress and results
  *   POST /favorite, POST /delete         gallery housekeeping
@@ -25,9 +25,9 @@
  * the library can be the shared studio or a folder inside a project without a
  * restart (see `lib/library.js`).
  *
- * A generation is submitted to fal's queue and polled by a background task, so a
- * request never blocks on rendering and the page can be closed and reopened
- * while the images are still coming.
+ * A generation is submitted to the selected provider and polled by a background
+ * task, so a request never blocks on rendering and the page can be closed and
+ * reopened while the images are still coming.
  *
  * `POST /generate` also accepts `provider: "local"`, which runs the person's own
  * already-running ComfyUI instead of fal. That path downloads nothing, needs no
@@ -54,6 +54,19 @@ import {
 	resolveModel,
 } from './lib/catalog.js';
 import { FalError, falKeyProblem, falWait, fetchBytes } from './lib/fal.js';
+import {
+	DEFAULT_RUNWARE_MODEL,
+	RUNWARE_FORMATS,
+	RUNWARE_PRICING_AS_OF,
+	RUNWARE_PRICING_URL,
+	estimateRunwareCost,
+	normalizeRunwareFormat,
+	publicRunwareModels,
+	resolveRunwareModel,
+	resolveRunwareTier,
+} from './lib/runware-catalog.js';
+import { RunwareError, runwareKeyProblem } from './lib/runware.js';
+import { generateRunwareImages } from './lib/runware-generate.js';
 import {
 	UPDATE_CHECK_TTL_MS,
 	describeUpdate,
@@ -104,17 +117,20 @@ import {
 import { attachImageGenerateTool, generateImages } from './lib/tool.js';
 
 // The plan is deliberately narrow: `webServer` for the HTTP surface, and
-// `credentials` because the fal key is read and written through the harness
-// credential seam. Declaring a service here is what makes reading it legal —
-// Cordis throws `cannot get property "credentials" without inject` otherwise,
-// which is exactly how the live desktop taught this plugin its lesson.
+// `credentials` because the provider keys are read and written through the
+// harness credential seam. Declaring a service here is what makes reading it
+// legal — Cordis throws `cannot get property "credentials" without inject`
+// otherwise, which is exactly how the live desktop taught this plugin its lesson.
 export const inject = ['webServer', 'credentials'];
 
 /** Default credential reference holding the fal key. */
 const DEFAULT_FAL_KEY_REF = 'FAL_API_KEY';
 
+/** Default credential reference holding the Runware key. */
+const DEFAULT_RUNWARE_KEY_REF = 'RUNWARE_API_KEY';
+
 /** Credential references a caller may write through this plugin. */
-const WRITABLE_REFS = new Set([DEFAULT_FAL_KEY_REF]);
+const WRITABLE_REFS = new Set([DEFAULT_FAL_KEY_REF, DEFAULT_RUNWARE_KEY_REF]);
 
 /** Largest request body accepted on the JSON routes. */
 const MAX_BODY_BYTES = 256 * 1024;
@@ -136,11 +152,16 @@ const SHIPPED_WORKFLOW = fileURLToPath(new URL('./workflow/qwen-image.json', imp
 /** Defaults for everything the profile patch may override. */
 const DEFAULTS = {
 	falKeyRef: DEFAULT_FAL_KEY_REF,
+	runwareKeyRef: DEFAULT_RUNWARE_KEY_REF,
 	defaultModel: DEFAULT_IMAGE_MODEL,
+	defaultRunwareModel: DEFAULT_RUNWARE_MODEL,
+	defaultRunwareResolution: '1K',
+	defaultRunwareFormat: 'PNG',
 	customModels: [],
 	defaultAspect: '1:1',
 	defaultCount: 1,
 	imageTimeoutMs: 240000,
+	runwareTimeoutMs: 300000,
 	videoTimeoutMs: 900000,
 	ffmpegPath: '',
 	updateRepo: 'naletko/dsh-image-studio',
@@ -151,7 +172,7 @@ const DEFAULTS = {
 	// The local provider: where the person's ComfyUI listens, which graph to run,
 	// and which weight files the graph's placeholders stand for. Nothing here is
 	// downloaded, and nothing leaves loopback.
-	provider: 'fal',
+	provider: 'runware',
 	localUrl: DEFAULT_LOCAL_URL,
 	localWorkflow: SHIPPED_WORKFLOW,
 	localModel: '',
@@ -354,13 +375,13 @@ export function apply(ctx, config) {
 	};
 
 	/**
-	 * Resolve the fal key: the credential store first, the launch environment
-	 * last. The value is read per call, so rotating the key needs no restart.
+	 * Resolve a key: the credential store first, the launch environment last.
+	 * The value is read per call, so rotating the key needs no restart.
 	 *
+	 * @param ref - credential reference name.
 	 * @returns `{ value, source }`; value is empty when nothing is configured.
 	 */
-	const resolveFalKey = async () => {
-		const ref = live.falKeyRef;
+	const resolveCredential = async (ref) => {
 		const service = credentials();
 		if (service !== undefined && typeof service.resolve === 'function') {
 			try {
@@ -376,23 +397,17 @@ export function apply(ctx, config) {
 		const fromEnv = typeof process.env[ref] === 'string' ? process.env[ref].trim() : '';
 		return { value: fromEnv, source: fromEnv === '' ? undefined : 'env' };
 	};
-
-	// The model-facing half: a person asks for a picture in the conversation and
-	// it lands in the library the page reads. The tool registry is optional, so
-	// the attachment goes through `ctx.inject`: a composition without `tools`
-	// registers no tool and the page keeps working.
-	attachImageGenerateTool(ctx, {
-		live,
-		resolveFalKey,
-		resolveRoot: libraryRoot,
-	});
+	const resolveFalKey = () => resolveCredential(live.falKeyRef);
+	const resolveRunwareKey = () => resolveCredential(live.runwareKeyRef);
 
 	/**
-	 * Report whether the key is set, where it came from, and whether this plugin
+	 * Report whether a key is set, where it came from, and whether this plugin
 	 * may write it — never the value itself.
+	 *
+	 * @param ref - credential reference name.
+	 * @returns `{ configured, source, writable }`.
 	 */
-	const describeKey = async () => {
-		const ref = live.falKeyRef;
+	const describeKey = async (ref) => {
 		const service = credentials();
 		if (service !== undefined && typeof service.describe === 'function') {
 			try {
@@ -408,16 +423,41 @@ export function apply(ctx, config) {
 		return { configured: fromEnv, source: fromEnv ? 'env' : undefined, writable: fromEnv ? false : service !== undefined };
 	};
 
-	/** Store or clear the fal key through the credential seam. */
-	const writeKey = async (value) => {
+	/** Both credential statuses the page and the tools need. */
+	const credentialSummary = async () => ({
+		fal: await describeKey(live.falKeyRef),
+		runware: await describeKey(live.runwareKeyRef),
+	});
+
+	// The model-facing half: a person asks for a picture in the conversation and
+	// it lands in the library the page reads. The tool registry is optional, so
+	// the attachment goes through `ctx.inject`: a composition without `tools`
+	// registers no tool and the page keeps working.
+	attachImageGenerateTool(ctx, {
+		live,
+		resolveFalKey,
+		resolveRunwareKey,
+		resolveRoot: libraryRoot,
+	});
+
+	/**
+	 * Store or clear one key through the credential seam.
+	 *
+	 * @param ref - credential reference; only the two configured refs are writable.
+	 * @param value - the key, or an empty string to clear it.
+	 */
+	const writeKey = async (ref, value) => {
+		if (ref !== live.falKeyRef && ref !== live.runwareKeyRef) {
+			throw new Error('This plugin does not write that credential reference');
+		}
 		const service = credentials();
 		if (service === undefined || typeof service.set !== 'function') {
 			throw new Error('This deployment has no credential store, so the key cannot be saved from here');
 		}
 		const trimmed = String(value ?? '').trim();
-		if (trimmed === '') await service.unset(live.falKeyRef);
-		else await service.set(live.falKeyRef, trimmed);
-		return describeKey();
+		if (trimmed === '') await service.unset(ref);
+		else await service.set(ref, trimmed);
+		return credentialSummary();
 	};
 
 	/** Add one job and keep the table bounded. */
@@ -480,6 +520,41 @@ export function apply(ctx, config) {
 			job.request.aspect = result.aspect;
 			job.request.count = result.count;
 			job.items = result.entries;
+			job.status = 'done';
+		} catch (error) {
+			job.status = 'error';
+			job.error = describeError(error);
+		}
+	};
+
+	/**
+	 * Run one Runware text-to-image job.
+	 *
+	 * The Runware client and gallery writer live in `lib/runware-generate.js`,
+	 * the same function the chat tools call, so the page and the agent cannot
+	 * drift into two request shapes or two libraries.
+	 *
+	 * @param job - the job record.
+	 * @param root - the library root the request resolved.
+	 */
+	const runRunwareImageJob = async (job, root) => {
+		try {
+			const result = await generateRunwareImages({ live, resolveRunwareKey, resolveRoot: () => root }, job.request, {
+				onStart: () => { job.status = 'running'; },
+				onProgress: (progress) => {
+					job.providerStatus = progress.status;
+					job.requestId = progress.requestId;
+					if (Number.isFinite(progress.progress)) job.progress = progress.progress;
+				},
+			});
+
+			job.request.model = result.model.id;
+			job.request.resolution = result.tier.id;
+			job.request.format = result.format;
+			job.request.aspect = result.aspect;
+			job.request.count = result.count;
+			job.items = result.entries;
+			job.costUsd = result.reportedCost;
 			job.status = 'done';
 		} catch (error) {
 			job.status = 'error';
@@ -688,7 +763,11 @@ export function apply(ctx, config) {
 						version,
 						config: {
 							falKeyRef: live.falKeyRef,
+							runwareKeyRef: live.runwareKeyRef,
 							defaultModel: live.defaultModel,
+							defaultRunwareModel: live.defaultRunwareModel,
+							defaultRunwareResolution: live.defaultRunwareResolution,
+							defaultRunwareFormat: live.defaultRunwareFormat,
 							defaultAspect: live.defaultAspect,
 							defaultCount: live.defaultCount,
 							customModels: Array.isArray(live.customModels) ? live.customModels : [],
@@ -700,19 +779,24 @@ export function apply(ctx, config) {
 							localVae: live.localVae,
 							localSteps: live.localSteps,
 							localTimeoutMs: live.localTimeoutMs,
+							runwareTimeoutMs: live.runwareTimeoutMs,
 						},
 						catalog: {
 							imageModels: [...IMAGE_MODELS, ...customModelEntries(live)],
 							builtinImageModels: IMAGE_MODELS,
+							runwareModels: publicRunwareModels(),
 							videoModels: VIDEO_MODELS,
 							aspects: ASPECTS,
 							durations: VIDEO_DURATIONS,
 							templates: TEMPLATES,
 							montageAspects: Object.keys(MONTAGE_ASPECTS),
 							defaultImageModel: DEFAULT_IMAGE_MODEL,
+							defaultRunwareModel: DEFAULT_RUNWARE_MODEL,
 							defaultVideoModel: DEFAULT_VIDEO_MODEL,
+							runwarePricingAsOf: RUNWARE_PRICING_AS_OF,
+							runwarePricingUrl: RUNWARE_PRICING_URL,
 						},
-						credentials: { fal: await describeKey() },
+						credentials: await credentialSummary(),
 						storage: { root },
 						library: libraryBlock(root),
 						tools: { ffmpeg: await ffmpegInfo() },
@@ -778,10 +862,19 @@ export function apply(ctx, config) {
 						return;
 					}
 					const stat = fs.statSync(file);
+					// Generated SVG is active content. It is served as an image from a
+					// sandboxed origin (the browser's <img> does not run scripts), and
+					// a CSP header keeps a direct visit to this URL inert as well.
+					const svg = entry.mime === 'image/svg+xml';
 					res.writeHead(200, {
 						'Content-Type': entry.mime,
 						'Content-Length': stat.size,
 						'Cache-Control': 'private, max-age=60',
+						'X-Content-Type-Options': 'nosniff',
+						...(svg ? {
+							'Content-Security-Policy': "default-src 'none'; style-src 'unsafe-inline'; sandbox",
+							'Content-Disposition': 'inline',
+						} : {}),
 					});
 					fs.createReadStream(file).pipe(res);
 					return;
@@ -789,13 +882,16 @@ export function apply(ctx, config) {
 
 				if (route === '/credentials' && method === 'POST') {
 					const body = await readBody(req);
-					const ref = String(body.ref ?? DEFAULT_FAL_KEY_REF);
-					if (!WRITABLE_REFS.has(ref)) {
-						sendJson(res, 400, { ok: false, error: `This plugin only stores ${[...WRITABLE_REFS].join(', ')}` });
+					const requested = typeof body.ref === 'string' && body.ref.trim() !== '' ? body.ref.trim() : live.falKeyRef;
+					if (requested !== live.falKeyRef && requested !== live.runwareKeyRef) {
+						sendJson(res, 400, {
+							ok: false,
+							error: `This plugin only stores its configured key refs (${live.falKeyRef}, ${live.runwareKeyRef}); defaults are ${[...WRITABLE_REFS].join(', ')}`,
+						});
 						return;
 					}
-					const info = await writeKey(body.value);
-					sendJson(res, 200, { ok: true, credentials: { fal: info } });
+					const summary = await writeKey(requested, body.value);
+					sendJson(res, 200, { ok: true, ref: requested, credentials: summary });
 					return;
 				}
 
@@ -803,6 +899,29 @@ export function apply(ctx, config) {
 					const body = await readBody(req);
 					if (typeof body.defaultModel === 'string' && resolveModel(body.defaultModel, 'image') !== undefined) {
 						live.defaultModel = body.defaultModel;
+					}
+					if (typeof body.defaultRunwareModel === 'string') {
+						const preferred = resolveRunwareModel(body.defaultRunwareModel);
+						if (preferred !== undefined) {
+							live.defaultRunwareModel = preferred.id;
+							if (!preferred.tiers.some((tier) => tier.id === live.defaultRunwareResolution)) {
+								live.defaultRunwareResolution = preferred.defaultTier;
+							}
+							if (!preferred.formats.includes(live.defaultRunwareFormat)) {
+								live.defaultRunwareFormat = preferred.defaultFormat;
+							}
+						}
+					}
+					if (typeof body.defaultRunwareResolution === 'string') {
+						const preferred = resolveRunwareModel(live.defaultRunwareModel);
+						if (preferred?.tiers.some((tier) => tier.id === body.defaultRunwareResolution)) {
+							live.defaultRunwareResolution = body.defaultRunwareResolution;
+						}
+					}
+					if (typeof body.defaultRunwareFormat === 'string') {
+						const preferred = resolveRunwareModel(live.defaultRunwareModel);
+						const format = body.defaultRunwareFormat.trim().toUpperCase();
+						if (preferred?.formats.includes(format)) live.defaultRunwareFormat = format;
 					}
 					if (typeof body.defaultAspect === 'string' && isKnownAspect(body.defaultAspect)) live.defaultAspect = body.defaultAspect;
 					if (body.defaultCount !== undefined) live.defaultCount = clampCount(body.defaultCount, live.defaultCount);
@@ -840,7 +959,11 @@ export function apply(ctx, config) {
 						ok: true,
 						config: {
 							falKeyRef: live.falKeyRef,
+							runwareKeyRef: live.runwareKeyRef,
 							defaultModel: live.defaultModel,
+							defaultRunwareModel: live.defaultRunwareModel,
+							defaultRunwareResolution: live.defaultRunwareResolution,
+							defaultRunwareFormat: live.defaultRunwareFormat,
 							defaultAspect: live.defaultAspect,
 							defaultCount: live.defaultCount,
 							customModels: Array.isArray(live.customModels) ? live.customModels : [],
@@ -855,6 +978,7 @@ export function apply(ctx, config) {
 							localVae: live.localVae,
 							localSteps: live.localSteps,
 							localTimeoutMs: live.localTimeoutMs,
+							runwareTimeoutMs: live.runwareTimeoutMs,
 						},
 					});
 					return;
@@ -930,12 +1054,13 @@ export function apply(ctx, config) {
 					}
 					const aspect = isKnownAspect(body.aspect) ? body.aspect : live.defaultAspect;
 					const seed = Number.isInteger(body.seed) ? body.seed : undefined;
+					const provider = typeof body.provider === 'string' && body.provider !== '' ? body.provider : live.provider;
 
 					// The local provider runs the person's own graph on the person's
 					// own server: there is no fal endpoint to resolve, no key to read,
 					// and the model file comes from the row configuration. Anything
 					// other than an explicit `local` stays on the fal path.
-					if (body.provider === 'local') {
+					if (provider === 'local') {
 						const job = createJob({
 							id: newJobId(),
 							kind: 'image',
@@ -953,6 +1078,46 @@ export function apply(ctx, config) {
 						});
 						void runLocalImageJob(job, root);
 						sendJson(res, 202, { ok: true, job: publicJob(job) });
+						return;
+					}
+
+					if (provider === 'runware') {
+						const model = resolveRunwareModel(body.model ?? live.defaultRunwareModel);
+						if (model === undefined) {
+							sendJson(res, 400, { ok: false, error: 'Unknown Runware model. Ask for the Runware model menu first.' });
+							return;
+						}
+						const tier = resolveRunwareTier(model, body.resolution ?? live.defaultRunwareResolution);
+						const format = normalizeRunwareFormat(model, body.format ?? live.defaultRunwareFormat);
+						const count = model.supportsCount === false
+							? 1
+							: clampCount(body.count, model.defaultCount ?? live.defaultCount);
+						const estimate = estimateRunwareCost(model, tier, count);
+						const job = createJob({
+							id: newJobId(),
+							kind: 'image',
+							status: 'queued',
+							createdAt: Date.now(),
+							request: {
+								provider: 'runware',
+								prompt,
+								model: model.id,
+								aspect,
+								count,
+								resolution: tier.id,
+								format,
+								seed,
+							},
+							estimate,
+							items: [],
+						});
+						void runRunwareImageJob(job, root);
+						sendJson(res, 202, { ok: true, job: publicJob(job) });
+						return;
+					}
+
+					if (provider !== 'fal') {
+						sendJson(res, 400, { ok: false, error: 'Unknown image provider' });
 						return;
 					}
 
@@ -1146,7 +1311,11 @@ export function publicEntry(entry) {
 		prompt: entry.prompt ?? '',
 		model: entry.model ?? '',
 		modelLabel: entry.modelLabel ?? entry.model ?? '',
+		provider: entry.provider,
 		aspect: entry.aspect ?? '',
+		tier: entry.tier,
+		tierLabel: entry.tierLabel,
+		format: entry.format,
 		width: entry.width,
 		height: entry.height,
 		duration: entry.duration,
@@ -1165,11 +1334,14 @@ function publicJob(job) {
 		status: job.status,
 		providerStatus: job.providerStatus,
 		queuePosition: job.queuePosition,
+		progress: job.progress,
 		step: job.step,
 		totalSteps: job.totalSteps,
 		stepLabel: job.stepLabel,
 		createdAt: job.createdAt,
 		error: job.error,
+		estimatedUsd: job.estimate?.estimatedTotal,
+		costUsd: job.costUsd,
 		items: (job.items ?? []).map(publicEntry),
 		request: { ...job.request },
 	};
@@ -1236,11 +1408,27 @@ export function pickConfig(source) {
 	const out = {};
 	if (source === null || typeof source !== 'object') return out;
 	if (typeof source.falKeyRef === 'string' && /^[A-Za-z_][A-Za-z0-9_]*$/.test(source.falKeyRef)) out.falKeyRef = source.falKeyRef;
+	if (typeof source.runwareKeyRef === 'string' && /^[A-Za-z_][A-Za-z0-9_]*$/.test(source.runwareKeyRef)) out.runwareKeyRef = source.runwareKeyRef;
 	if (typeof source.defaultModel === 'string') out.defaultModel = source.defaultModel;
+	if (typeof source.defaultRunwareModel === 'string') {
+		const model = resolveRunwareModel(source.defaultRunwareModel);
+		if (model !== undefined) out.defaultRunwareModel = model.id;
+	}
+	if (typeof source.defaultRunwareResolution === 'string') {
+		const model = resolveRunwareModel(source.defaultRunwareModel ?? out.defaultRunwareModel ?? DEFAULT_RUNWARE_MODEL);
+		if (model?.tiers.some((tier) => tier.id === source.defaultRunwareResolution)) {
+			out.defaultRunwareResolution = source.defaultRunwareResolution;
+		}
+	}
+	if (typeof source.defaultRunwareFormat === 'string') {
+		const format = source.defaultRunwareFormat.trim().toUpperCase();
+		if (RUNWARE_FORMATS.includes(format)) out.defaultRunwareFormat = format;
+	}
 	if (source.customModels !== undefined) out.customModels = sanitizeCustomModels(source.customModels);
 	if (typeof source.defaultAspect === 'string' && IS_ASPECT(source.defaultAspect)) out.defaultAspect = source.defaultAspect;
 	if (source.defaultCount !== undefined) out.defaultCount = clampCount(source.defaultCount, DEFAULTS.defaultCount);
 	if (Number.isFinite(source.imageTimeoutMs)) out.imageTimeoutMs = source.imageTimeoutMs;
+	if (Number.isFinite(source.runwareTimeoutMs) && source.runwareTimeoutMs > 0) out.runwareTimeoutMs = source.runwareTimeoutMs;
 	if (Number.isFinite(source.videoTimeoutMs)) out.videoTimeoutMs = source.videoTimeoutMs;
 	if (typeof source.ffmpegPath === 'string') out.ffmpegPath = source.ffmpegPath;
 	if (typeof source.updateRepo === 'string' && /^[\w.-]+\/[\w.-]+$/.test(source.updateRepo)) out.updateRepo = source.updateRepo;
@@ -1252,7 +1440,7 @@ export function pickConfig(source) {
 	// The local provider is validated as strictly as the key reference: an address
 	// that is not http(s) on loopback, or a template that is not an existing file,
 	// is refused outright instead of being stored and tried later.
-	if (source.provider === 'fal' || source.provider === 'local') out.provider = source.provider;
+	if (source.provider === 'fal' || source.provider === 'local' || source.provider === 'runware') out.provider = source.provider;
 	if (isLocalComfyUrl(source.localUrl)) out.localUrl = normalizeLocalUrl(source.localUrl);
 	if (isWorkflowFile(source.localWorkflow)) out.localWorkflow = path.resolve(source.localWorkflow.trim());
 	if (typeof source.localModel === 'string') out.localModel = source.localModel.trim();

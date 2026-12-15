@@ -1,11 +1,16 @@
 {
   "name": "dsh-image-studio",
-  "version": "0.4.2",
-  "description": "An Images workspace for DeepSeek Harness: one page to generate with fal.ai, browse every result, compare candidates, and animate the winner with Kling image-to-video.",
+  "version": "0.5.0",
+  "description": "An Images workspace for DeepSeek Harness: generate with Runware (Nano Banana, GPT Image, Kling, FLUX, Seedream and vector models) or fal.ai, compare prices before spending, keep every result, and animate the winner with Kling image-to-video.",
   "keywords": [
     "dsh-plugin",
     "deepseek-harness",
     "image-generation",
+    "runware",
+    "nano-banana",
+    "gpt-image",
+    "kling",
+    "vector",
     "gallery",
     "fal",
     "fal-ai",
@@ -65,14 +70,14 @@
   "homepage": "https://github.com/naletko/dsh-image-studio#readme",
   "engines": {
     "node": "^22.19.0 || >=24.0.0",
-    "dsh": ">=0.2.0-rc.1 <0.3.0"
+    "dsh": "^0.3.0-rc.2"
   },
   "peerDependencies": {
-    "@deepseek-ai/cordis": "4.0.1 || 4.0.2 || 4.0.3 || 4.0.4 || 4.0.5",
-    "@deepseek-ai/dsh-client-ui-layout": ">=0.2.0-rc.1 <0.3.0",
-    "@deepseek-ai/dsh-client-ui-sidebar": ">=0.2.0-rc.1 <0.3.0",
-    "@deepseek-ai/dsh-client-ui-sidebar-right": ">=0.2.0-rc.1 <0.3.0",
-    "@deepseek-ai/dsh-tools": ">=0.2.0-rc.1 <0.3.0",
+    "@deepseek-ai/cordis": ">=4.0.1 <5.0.0-0",
+    "@deepseek-ai/dsh-client-ui-layout": ">=0.3.0-rc.2 <0.4.0",
+    "@deepseek-ai/dsh-client-ui-sidebar": ">=0.3.0-rc.2 <0.4.0",
+    "@deepseek-ai/dsh-client-ui-sidebar-right": ">=0.3.0-rc.2 <0.4.0",
+    "@deepseek-ai/dsh-tools": ">=0.3.0-rc.2 <0.4.0",
     "react": "^18.2.0"
   },
   "peerDependenciesMeta": {
@@ -96,7 +101,7 @@
     }
   },
   "scripts": {
-    "test": "node test/local-check.mjs && node test/host-check.mjs && node --test test/*.test.mjs",
-    "check": "node --check index.js && node --check client.js && node --check lib/catalog.js && node --check lib/fal.js && node --check lib/gallery.js && node --check lib/library.js && node --check lib/local.js && node --check lib/montage.js && node --check lib/update.js"
+    "test": "node test/runware-check.mjs && node test/host-check.mjs",
+    "check": "node --check index.js && node --check client.js && node --check lib/catalog.js && node --check lib/fal.js && node --check lib/gallery.js && node --check lib/library.js && node --check lib/local.js && node --check lib/montage.js && node --check lib/runware.js && node --check lib/runware-catalog.js && node --check lib/runware-generate.js && node --check lib/tool.js && node --check lib/update.js"
   }
 }

@@ -369,9 +369,14 @@ test('state reports the catalogue, the defaults, and whether a key is configured
 	assert.equal(body.version, JSON.parse(fs.readFileSync(path.join(import.meta.dirname, '..', 'package.json'), 'utf8')).version,
 		'the page reports the version actually running');
 	assert.equal(body.credentials.fal.configured, false);
+	assert.equal(body.credentials.runware.configured, false);
 	assert.equal(body.storage.root, root);
 	assert.equal(body.config.falKeyRef, 'FAL_API_KEY');
+	assert.equal(body.config.runwareKeyRef, 'RUNWARE_API_KEY');
+	assert.equal(body.config.provider, 'runware');
 	assert.ok(body.catalog.imageModels.length >= 3);
+	assert.ok(body.catalog.runwareModels.length >= 8);
+	assert.equal(body.catalog.runwareModels.some((model) => model.id === 'google:gemini-nano-banana@3'), true);
 	assert.ok(body.catalog.videoModels.some((model) => model.id.includes('kling')));
 	assert.ok(body.catalog.templates.length > 0);
 	assert.deepEqual(body.stats, { total: 0, images: 0, videos: 0, favorites: 0 });
@@ -409,6 +414,22 @@ test('a reference this plugin does not own is refused', async () => {
 		body: { ref: 'DEEPSEEK_API_KEY', value: 'nope' },
 	}));
 	assert.equal(response.statusCode, 400);
+});
+
+test('the Runware key is stored through the same credential seam and never echoed back', async () => {
+	const credentials = fakeCredentials();
+	const { handler } = mount({ credentials });
+	const saved = await call(handler, makeRequest({
+		url: '/api/image-studio/credentials',
+		method: 'POST',
+		body: { ref: 'RUNWARE_API_KEY', value: 'rw-secret-key' },
+	}));
+	const body = parse(saved);
+	assert.equal(saved.statusCode, 200);
+	assert.equal(body.credentials.runware.configured, true);
+	assert.equal(body.credentials.fal.configured, false);
+	assert.equal(credentials.store.get('RUNWARE_API_KEY'), 'rw-secret-key');
+	assert.equal(saved.body.includes('rw-secret-key'), false, 'the value must not travel back to the page');
 });
 
 test('generation without a prompt is refused before anything is spent', async () => {
@@ -469,7 +490,7 @@ test('a full generation reaches the gallery and its bytes are served back', asyn
 		const started = await call(handler, makeRequest({
 			url: '/api/image-studio/generate',
 			method: 'POST',
-			body: { prompt: 'a red chair', model: 'fal-ai/flux-2/klein/9b', aspect: '9:16', count: 1 },
+			body: { provider: 'fal', prompt: 'a red chair', model: 'fal-ai/flux-2/klein/9b', aspect: '9:16', count: 1 },
 		}));
 		assert.equal(started.statusCode, 202);
 
@@ -519,6 +540,97 @@ test('a full generation reaches the gallery and its bytes are served back', asyn
 	}
 });
 
+test('a Runware generation polls, downloads and stores the result with its reported cost', async () => {
+	const credentials = fakeCredentials({ RUNWARE_API_KEY: 'rw-test-key' });
+	const { handler } = mount({ credentials });
+	const realFetch = globalThis.fetch;
+	globalThis.fetch = async (url, init = {}) => {
+		const target = String(url);
+		if (target === 'https://api.runware.ai/v1') {
+			const tasks = JSON.parse(String(init.body));
+			if (tasks[0].taskType === 'getResponse') {
+				return new Response(JSON.stringify({
+					data: [{
+						taskType: 'getResponse',
+						taskUUID: tasks[0].taskUUID,
+						status: 'success',
+						imageURL: 'https://im.runware.ai/chair.png',
+						imageUUID: 'chair',
+						width: 1024,
+						height: 1024,
+						cost: 0.0336,
+					}],
+				}), { status: 200, headers: { 'content-type': 'application/json' } });
+			}
+			return new Response(JSON.stringify({
+				data: [{ taskType: 'imageInference', taskUUID: tasks[0].taskUUID, status: 'processing' }],
+			}), { status: 200, headers: { 'content-type': 'application/json' } });
+		}
+		if (target === 'https://im.runware.ai/chair.png') {
+			return new Response(PNG, { status: 200, headers: { 'content-type': 'image/png' } });
+		}
+		throw new Error(`unexpected fetch ${target}`);
+	};
+
+	try {
+		const started = await call(handler, makeRequest({
+			url: '/api/image-studio/generate',
+			method: 'POST',
+			body: {
+				prompt: 'a red chair',
+				model: 'google:gemini-nano-banana@3',
+				resolution: '1K',
+				aspect: '1:1',
+				count: 1,
+				format: 'PNG',
+			},
+		}));
+		assert.equal(started.statusCode, 202);
+		const job = await waitForJob(handler, parse(started).job.id, 10000);
+		assert.equal(job.status, 'done', job.error);
+		assert.equal(job.request.provider, 'runware');
+		assert.equal(job.request.resolution, '1K');
+		assert.equal(job.items.length, 1);
+		assert.equal(job.items[0].provider, 'runware');
+		assert.equal(job.items[0].model, 'google:gemini-nano-banana@3');
+		assert.equal(job.costUsd, 0.0336);
+		assert.equal(job.estimatedUsd, 0.0336);
+		const gallery = parse(await call(handler, makeRequest({ url: '/api/image-studio/gallery' })));
+		assert.equal(gallery.items.length, 1);
+		assert.equal(gallery.items[0].tier, '1K');
+	} finally {
+		globalThis.fetch = realFetch;
+	}
+});
+
+test('an SVG entry is stored as an image and served inside a script-blocking sandbox', async () => {
+	const { handler, root } = mount();
+	const entry = writeEntryFile(root, {
+		id: newId(),
+		bytes: Buffer.from('<svg xmlns="http://www.w3.org/2000/svg"><rect width="8" height="8"/></svg>'),
+		ext: 'svg',
+		meta: {
+			kind: 'image',
+			prompt: 'a small vector',
+			model: 'recraft:v4-pro@vector',
+			modelLabel: 'Recraft V4 Pro Vector',
+			provider: 'runware',
+			tier: '2K',
+			format: 'SVG',
+			createdAt: Date.now(),
+		},
+	});
+	addEntries(root, [entry]);
+	const gallery = parse(await call(handler, makeRequest({ url: '/api/image-studio/gallery?kind=image' })));
+	assert.equal(gallery.items.length, 1);
+	assert.equal(gallery.items[0].mime, 'image/svg+xml');
+	const media = await call(handler, makeRequest({ url: gallery.items[0].url }));
+	assert.equal(media.statusCode, 200);
+	assert.equal(media.headers['Content-Type'], 'image/svg+xml');
+	assert.match(media.headers['Content-Security-Policy'], /sandbox/);
+	assert.equal(media.headers['X-Content-Type-Options'], 'nosniff');
+});
+
 test('video needs a gallery image, and a bad id is refused', async () => {
 	const { handler } = mount();
 	const response = await call(handler, makeRequest({
@@ -535,19 +647,35 @@ test('defaults can be changed and survive into the next state read', async () =>
 	const saved = parse(await call(handler, makeRequest({
 		url: '/api/image-studio/config',
 		method: 'POST',
-		body: { defaultModel: 'openai/gpt-image-2', defaultAspect: '9:16', defaultCount: 3 },
+		body: {
+			defaultModel: 'openai/gpt-image-2',
+			defaultRunwareModel: 'bfl:flux@3-image-klein',
+			defaultRunwareResolution: '1024',
+			defaultRunwareFormat: 'PNG',
+			defaultAspect: '9:16',
+			defaultCount: 3,
+		},
 	})));
 	assert.equal(saved.config.defaultModel, 'openai/gpt-image-2');
+	assert.equal(saved.config.defaultRunwareModel, 'bfl:flux@3-image-klein');
+	assert.equal(saved.config.defaultRunwareResolution, '1024');
 	assert.equal(saved.config.defaultAspect, '9:16');
 	assert.equal(saved.config.defaultCount, 3);
 
 	const nonsense = parse(await call(handler, makeRequest({
 		url: '/api/image-studio/config',
 		method: 'POST',
-		body: { defaultAspect: '42:1', defaultCount: 99 },
+		body: {
+			defaultAspect: '42:1',
+			defaultCount: 99,
+			defaultRunwareResolution: '8K',
+			defaultRunwareFormat: 'SVG',
+		},
 	})));
 	assert.equal(nonsense.config.defaultAspect, '9:16');
 	assert.equal(nonsense.config.defaultCount, 8);
+	assert.equal(nonsense.config.defaultRunwareResolution, '1024', 'a tier the chosen model does not offer is refused');
+	assert.equal(nonsense.config.defaultRunwareFormat, 'PNG', 'a format the chosen model does not offer is refused');
 });
 
 test('a montage with nothing chosen is refused before anything runs', async () => {
@@ -991,15 +1119,19 @@ test('the chat tool is registered exactly once, and a composition without a tool
 	const { handler } = mount({ tools });
 	const definition = await waitForTool(tools);
 
-	assert.equal(tools.registered.length, 1, 'one registration per mount');
+	assert.equal(tools.registered.length, 2, 'the image tool and the Runware price menu are each registered once');
+	assert.deepEqual(tools.registered.map((entry) => entry.name).sort(), ['image_generate', 'runware_models']);
 	assert.equal(definition.name, 'image_generate');
 	assert.equal(typeof definition.description, 'string');
 	assert.equal(typeof definition.execute, 'function');
 	assert.equal(definition.parameters.prompt.required, true, 'the prompt is the one required argument');
-	assert.deepEqual(Object.keys(definition.parameters).sort(), ['aspect', 'count', 'model', 'prompt']);
+	assert.deepEqual(Object.keys(definition.parameters).sort(), [
+		'aspect', 'count', 'format', 'maxUsd', 'model', 'prompt', 'provider', 'quality', 'resolution',
+	]);
 	assert.equal(typeof definition.output.render, 'function');
 	assert.deepEqual(Object.keys(definition.output.schema.properties).sort(), [
-		'aspect', 'count', 'images', 'markdown', 'model', 'modelLabel', 'prompt', 'root', 'summary',
+		'aspect', 'costUsd', 'count', 'estimatedUsd', 'format', 'images', 'markdown', 'model', 'modelLabel',
+		'prompt', 'provider', 'root', 'summary', 'tier', 'tierLabel',
 	], 'the declared output is the successful value: a failure throws instead');
 	assert.deepEqual(definition.output.render({}, { summary: 'Generated 1 image.' }), [
 		{ type: 'text', text: 'Generated 1 image.' },
@@ -1012,7 +1144,48 @@ test('the chat tool is registered exactly once, and a composition without a tool
 	// serves the Images page; that is the `ctx.inject(['tools'], …)` guarantee.
 	const plain = mount();
 	assert.equal(parse(await call(plain.handler, makeRequest({ url: '/api/image-studio/state' }))).ok, true);
-	assert.equal(tools.registered.length, 1, 'the second mount had no registry to register into');
+	assert.equal(tools.registered.length, 2, 'the second mount had no registry to register into');
+});
+
+test('the runware_models tool returns a priced menu without touching the network', async () => {
+	const tools = fakeToolRegistry();
+	mount({ tools });
+	await waitForTool(tools);
+	const definition = tools.registered.find((entry) => entry.name === 'runware_models');
+	assert.ok(definition, 'runware_models is registered next to image_generate');
+	const menu = await definition.execute({ count: 5, aspect: '16:9' }, {});
+	assert.equal(menu.currency, 'USD');
+	assert.equal(menu.count, 5);
+	const nano = menu.models.find((model) => model.id === 'google:gemini-nano-banana@3');
+	assert.equal(nano.tiers.find((tier) => tier.id === '2K').estimatedTotal, 0.252);
+	assert.match(menu.summary, /prices checked/i);
+});
+
+test('the Runware image tool refuses a budget below the estimate before reaching the network', async () => {
+	const credentials = fakeCredentials({ RUNWARE_API_KEY: 'rw-test-key' });
+	const tools = fakeToolRegistry();
+	mount({ credentials, tools });
+	const definition = await waitForTool(tools);
+	const realFetch = globalThis.fetch;
+	let touched = 0;
+	globalThis.fetch = async () => {
+		touched += 1;
+		throw new Error('an unaffordable request must not reach Runware');
+	};
+	try {
+		const error = await definition.execute({
+			provider: 'runware',
+			prompt: 'five posters',
+			model: 'google:gemini-nano-banana@3',
+			resolution: '2K',
+			count: 5,
+			maxUsd: 0.25,
+		}, {}).then(() => { throw new Error('the request must reject'); }, (thrown) => thrown);
+		assert.match(error.message, /above the approved/i);
+		assert.equal(touched, 0);
+	} finally {
+		globalThis.fetch = realFetch;
+	}
 });
 
 test('the chat tool reports a missing fal key as a readable error instead of touching the network', async () => {
@@ -1031,7 +1204,7 @@ test('the chat tool reports a missing fal key as a readable error instead of tou
 	try {
 		// The call is marked failed, so the model reads the reason as an error
 		// rather than as a result it might mistake for success.
-		const error = await definition.execute({ prompt: 'a chair' }, {})
+		const error = await definition.execute({ provider: 'fal', prompt: 'a chair' }, {})
 			.then(() => { throw new Error('a missing key must reject the call'); }, (thrown) => thrown);
 		assert.ok(error instanceof Error);
 		assert.match(error.message, /key/i, 'the reason names the missing key');
@@ -1052,7 +1225,7 @@ test('a fal rejection is thrown with a readable reason and no key', async () => 
 	const realFetch = globalThis.fetch;
 	globalThis.fetch = async () => new Response(JSON.stringify({ detail: 'no credit left' }), { status: 401 });
 	try {
-		await assert.rejects(definition.execute({ prompt: 'a chair' }, {}), /key is invalid or has no access/i);
+		await assert.rejects(definition.execute({ provider: 'fal', prompt: 'a chair' }, {}), /key is invalid or has no access/i);
 	} finally {
 		globalThis.fetch = realFetch;
 	}
@@ -1061,7 +1234,7 @@ test('a fal rejection is thrown with a readable reason and no key', async () => 
 	const missing = globalThis.fetch;
 	globalThis.fetch = async () => new Response(JSON.stringify({ detail: 'not found' }), { status: 404 });
 	try {
-		const error = await definition.execute({ prompt: 'a chair', model: 'acme/no-such-endpoint' }, {})
+		const error = await definition.execute({ provider: 'fal', prompt: 'a chair', model: 'acme/no-such-endpoint' }, {})
 			.then(() => { throw new Error('an unknown endpoint must reject the call'); }, (thrown) => thrown);
 		assert.match(error.message, /no endpoint named/i);
 		assert.equal(error.message.includes('fal-secret'), false, 'the key stays out of the message');
@@ -1112,13 +1285,13 @@ test('the chat tool generates through the page path into the project media', asy
 
 	try {
 		// A model that is not a fal slug is refused before anything is spent.
-		const rejected = await definition.execute({ prompt: 'a chair', model: 'not-a-slug' }, {})
+		const rejected = await definition.execute({ provider: 'fal', prompt: 'a chair', model: 'not-a-slug' }, {})
 			.then(() => { throw new Error('a model that is not a slug must reject the call'); }, (thrown) => thrown);
 		assert.match(rejected.message, /fal endpoint/i);
 		assert.equal(calls.length, 0, 'an unusable model never reaches fal');
 
 		const value = await definition.execute(
-			{ prompt: 'a blue teapot', model: 'acme/custom-image', aspect: '16:9', count: 1 },
+			{ provider: 'fal', prompt: 'a blue teapot', model: 'acme/custom-image', aspect: '16:9', count: 1 },
 			{},
 		);
 		assert.equal(value.model, 'acme/custom-image', 'any fal endpoint slug is accepted');

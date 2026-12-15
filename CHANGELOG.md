@@ -4,6 +4,28 @@ Notable changes to `dsh-image-studio`, newest first. The version in
 [package.json](package.json) is the one running; [compatibility.json](compatibility.json) lists the DSH cores each
 release was qualified against.
 
+## 0.5.0
+
+- **Runware is a first-class provider and the new default.** Generate through Runware's task API with an async submit
+  and `getResponse` polling, using the code from the author's image-generation skill (`taskType`, AIR, async delivery,
+  cost). The curated menu covers Nano Banana 3 / 2.1 / 2 Lite, GPT Image 2.6 Flare and Sunburst, Kling IMAGE 4.0 and
+  3.0, FLUX 3 Image Klein, Seedream 5.0 Flash and Recraft V4 Pro Vector.
+- **A price menu before spending.** Each model has tiers, documented frames per aspect, per-image prices and batch
+  totals. The page shows the estimate under the controls; the `runware_models` tool gives the agent the same table and
+  asks it to present choices before generating. Fixed-price models are exact published estimates; token- and
+  compute-billed models are marked as estimates and the reported cost is stored after the run.
+- **Two keys, both write-only from the page.** Settings → Plugins → Image Studio has separate Runware and fal key
+  fields, each stored through `ctx.credentials`; `POST /credentials` accepts only the configured references. The state
+  route reports only `configured`, `source` and `writable`, never a value.
+- **`image_generate` can use Runware or fal.** The Runware path requires an approved `maxUsd` and refuses an estimate
+  above it before any network call. New parameters: `provider`, `resolution`, `format`, `maxUsd`; existing fal
+  generation, the local ComfyUI provider, the library and montage all keep working.
+- **Real SVG output.** The gallery accepts and safely serves `image/svg+xml` (sandbox CSP and `nosniff`), so Recraft
+  V4 Pro Vector, Nano Banana 3 and GPT Image 2.6 SVG results are stored and browsable like any other image.
+- **Qualified against DSH `0.3.0-rc.2`.** `engines.dsh` is `^0.3.0-rc.2`, optional peers cover the 0.3 line, and the
+  compatibility file records the running core. The Runware client, task shaping, async polling, error scrubbing and
+  stored-result path are covered by `test/runware-check.mjs`.
+
 ## 0.4.2
 
 - **Works with DSH `0.2.2-rc.3`.** 0.4.1 already declared `engines.dsh` (`>=0.2.0-rc.1 <0.3.0`), so the 0.2.2 core

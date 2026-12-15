@@ -534,7 +534,7 @@ test('POST /generate with provider local runs ComfyUI and writes into the same g
 		// The state the page reads carries the local settings, and asking for one
 		// generation through the route needs no key at all.
 		const state = JSON.parse((await call(handler, makeRequest({ url: '/api/image-studio/state' }))).body);
-		assert.equal(state.config.provider, 'fal', 'fal stays the default provider');
+		assert.equal(state.config.provider, 'runware', 'Runware is the default provider');
 		assert.equal(state.config.localUrl, 'http://127.0.0.1:8188');
 		assert.equal(state.config.localWorkflow, path.resolve(WORKFLOW));
 		assert.equal(state.config.localSteps, 24);
@@ -610,7 +610,7 @@ test('POST /config keeps a local address the person typed and refuses a remote o
 	assert.equal(refused.config.localUrl, 'http://localhost:8188', 'a refused address leaves the stored one standing');
 });
 
-test('a job carries a provider, and the fal path is still the default', async () => {
+test('a job carries the configured provider, and Runware is the default', async () => {
 	const { handler } = mountHost();
 	const started = await call(handler, makeRequest({
 		url: '/api/image-studio/generate',
@@ -618,9 +618,9 @@ test('a job carries a provider, and the fal path is still the default', async ()
 		body: { prompt: 'a chair' },
 	}));
 	assert.equal(started.statusCode, 202);
-	// No key is configured, so the fal path fails — but it failed as fal.
+	// No key is configured, so the Runware path fails — but it failed as Runware.
 	const job = await waitForJob(handler, JSON.parse(started.body).job.id);
-	assert.equal(job.request.provider, 'fal');
+	assert.equal(job.request.provider, 'runware');
 	assert.equal(job.status, 'error');
 	assert.match(job.error, /key/i);
 });

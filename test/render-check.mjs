@@ -125,6 +125,29 @@ const catalog = {
 		{ id: 'fal-ai/flux-2/klein/9b', label: 'FLUX.2 Klein 9B', qualities: [], resolutions: [], defaultCount: 4 },
 		{ id: 'openai/gpt-image-2', label: 'GPT Image 2', qualities: ['auto', 'high'], resolutions: [], defaultCount: 2 },
 	],
+	runwareModels: [
+		{
+			id: 'google:gemini-nano-banana@3',
+			label: 'Nano Banana 3',
+			note: 'Gemini flagship with 1K–8K output',
+			bestFor: ['hero'],
+			taskType: 'imageInference',
+			priceBasis: 'fixed',
+			currency: 'USD',
+			defaultTier: '1K',
+			defaultCount: 1,
+			supportsCount: true,
+			formats: ['PNG', 'WEBP', 'SVG'],
+			defaultFormat: 'PNG',
+			supports: { transparent: true, vector: true, edit: true },
+			tiers: [
+				{ id: '1K', label: '1K', pricePerImage: 0.0336, dimensions: { '1:1': [1024, 1024] } },
+				{ id: '2K', label: '2K', pricePerImage: 0.0504, dimensions: { '1:1': [2048, 2048] } },
+			],
+		},
+	],
+	runwarePricingAsOf: '2026-12-15',
+	runwarePricingUrl: 'https://runware.ai/docs/models-api/pricing',
 	videoModels: [
 		{ id: 'fal-ai/kling-video/v3/pro/image-to-video', label: 'Kling v3 Pro', needsImage: true },
 		{ id: 'fal-ai/kling-video/v3/standard/text-to-video', label: 'Kling v3 Standard', needsImage: false },
@@ -159,9 +182,22 @@ const videoItem = { ...imageItem, id: 'b'.repeat(24), kind: 'video', mime: 'vide
 /** The state payload the host answers with on a configured machine. */
 const loadedState = {
 	version: '9.9.9',
-	config: { falKeyRef: 'FAL_API_KEY', defaultModel: 'fal-ai/flux-2/klein/9b', defaultAspect: '1:1', defaultCount: 1 },
+	config: {
+		falKeyRef: 'FAL_API_KEY',
+		runwareKeyRef: 'RUNWARE_API_KEY',
+		provider: 'runware',
+		defaultModel: 'fal-ai/flux-2/klein/9b',
+		defaultRunwareModel: 'google:gemini-nano-banana@3',
+		defaultRunwareResolution: '1K',
+		defaultRunwareFormat: 'PNG',
+		defaultAspect: '1:1',
+		defaultCount: 1,
+	},
 	catalog,
-	credentials: { fal: { configured: true, source: 'file', writable: true } },
+	credentials: {
+		fal: { configured: true, source: 'file', writable: true },
+		runware: { configured: true, source: 'file', writable: true },
+	},
 	storage: { root: 'C:/Users/me/.dsh/image-studio' },
 	stats: { total: 2, images: 1, videos: 1, favorites: 0 },
 };
@@ -199,8 +235,9 @@ test('a loaded page shows the pickers, the counters and a card per entry', () =>
 
 	assert.match(text, /2 работ/);
 	assert.match(text, /v9\.9\.9/, 'the page says which version is running');
-	assert.equal(findAll(tree, 'select').length, 3, 'model, aspect and variants');
-	assert.match(text, /FLUX\.2 Klein 9B/, 'the model picker lists the catalogue');
+	assert.equal(findAll(tree, 'select').length, 5, 'model, aspect, variants, tier and format for the default Runware provider');
+	assert.match(text, /Nano Banana 3/, 'the Runware model picker lists the catalogue');
+	assert.match(text, /\$0\.0336 за изображение/, 'the page shows the published price before generating');
 	assert.match(text, /Галерея/);
 	assert.match(text, /Шаблоны/);
 	assert.match(text, /Картинки/);
@@ -211,17 +248,17 @@ test('a loaded page shows the pickers, the counters and a card per entry', () =>
 	assert.match(text, /red chair/);
 
 	// A configured key means the alert about a missing one is absent.
-	assert.equal(/Ключ fal\.ai не задан/.test(text), false);
+	assert.equal(/Ключ Runware API не задан/.test(text), false);
 });
 
 test('a page without a key tells the person where to put it', () => {
 	const { components, render, textOf, seeds, react } = loadHarness();
 	seeds.set(components.ImagesPanel, {
-		0: { ...loadedState, credentials: { fal: { configured: false, writable: true } } },
+		0: { ...loadedState, credentials: { fal: { configured: false, writable: true }, runware: { configured: false, writable: true } } },
 		1: [],
 	});
 	const text = textOf(render(react.createElement(components.ImagesPanel, {})));
-	assert.match(text, /Ключ fal\.ai не задан/);
+	assert.match(text, /Ключ Runware API не задан/);
 	assert.match(text, /Пока пусто/);
 });
 
@@ -288,9 +325,20 @@ test('the lightbox renders a video without offering to animate it again', () => 
 test('the settings card summarises itself and renders its fields', () => {
 	const { components, render, textOf, findAll, seeds, react } = loadHarness();
 
-	assert.equal(components.StudioSettings({ view: 'summary' }), 'Ключ fal.ai, модель и формат по умолчанию');
+	assert.equal(components.StudioSettings({ view: 'summary' }), 'Ключи Runware и fal.ai, модели и формат по умолчанию');
 
-	seeds.set(components.StudioSettings, { 0: loadedState, 5: { defaultModel: 'openai/gpt-image-2', defaultAspect: '9:16', defaultCount: 2 } });
+	seeds.set(components.StudioSettings, {
+		0: loadedState,
+		6: {
+			provider: 'runware',
+			defaultModel: 'openai/gpt-image-2',
+			defaultRunwareModel: 'google:gemini-nano-banana@3',
+			defaultRunwareResolution: '1K',
+			defaultRunwareFormat: 'PNG',
+			defaultAspect: '9:16',
+			defaultCount: 2,
+		},
+	});
 	const tree = render(react.createElement(components.StudioSettings, { view: 'page' }));
 	const text = textOf(tree);
 
@@ -299,18 +347,19 @@ test('the settings card summarises itself and renders its fields', () => {
 	const keyField = findAll(tree, 'input').find((node) => node.props.type === 'password');
 	assert.equal(keyField.props.value, '', 'the field starts empty and never carries a stored value');
 	assert.match(keyField.props.placeholder, /key_id:key_secret/);
-	assert.equal(findAll(tree, 'select').length, 3, 'model, aspect and variant defaults');
+	assert.equal(findAll(tree, 'select').length, 5, 'provider, model, tier, aspect and variant defaults');
+	assert.equal(findAll(tree, 'input').filter((node) => node.props.type === 'password').length, 2, 'one key field per provider');
 });
 
 test('the page offers the update next to its counters when the branch is newer', () => {
 	const { components, render, textOf, findAll, seeds, react } = loadHarness();
-	// Cell 24 is where `useUpdate`'s first state lands after the page's own hooks
+	// Cell 25 is where `useUpdate`'s first state lands after the page's own hooks
 	// (the import and model-picker state sit between them); the seeding is
 	// positional by design, so a hook added above it fails here.
 	seeds.set(components.ImagesPanel, {
 		0: loadedState,
 		1: [imageItem],
-		24: { enabled: true, current: '0.1.2', latest: '9.9.9', sha: 'ccccccc', updateAvailable: true, manager: true, notes: [] },
+		25: { enabled: true, current: '0.1.2', latest: '9.9.9', sha: 'ccccccc', updateAvailable: true, manager: true, notes: [] },
 	});
 	const tree = render(react.createElement(components.ImagesPanel, {}));
 	const text = textOf(tree);
@@ -324,9 +373,17 @@ test('the settings card shows what is installed and what GitHub holds', () => {
 	const { components, render, textOf, seeds, react } = loadHarness();
 	seeds.set(components.StudioSettings, {
 		0: loadedState,
-		5: { defaultModel: 'fal-ai/flux-2/klein/9b', defaultAspect: '1:1', defaultCount: 1 },
-		// Same positional rule as above: cell 7 is the update hook's first state.
-		7: {
+		6: {
+			provider: 'runware',
+			defaultModel: 'fal-ai/flux-2/klein/9b',
+			defaultRunwareModel: 'google:gemini-nano-banana@3',
+			defaultRunwareResolution: '1K',
+			defaultRunwareFormat: 'PNG',
+			defaultAspect: '1:1',
+			defaultCount: 1,
+		},
+		// Same positional rule as above: cell 8 is the update hook's first state.
+		8: {
 			enabled: true,
 			current: '0.1.2',
 			latest: '0.1.3',

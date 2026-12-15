@@ -27,6 +27,10 @@ jobs:
           node --check lib/catalog.js
           node --check lib/fal.js
           node --check lib/gallery.js
+          node --check lib/runware.js
+          node --check lib/runware-catalog.js
+          node --check lib/runware-generate.js
+          node --check lib/tool.js
 
       - name: Tests
         run: |
