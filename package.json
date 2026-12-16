@@ -1,6 +1,6 @@
 {
   "name": "dsh-image-studio",
-  "version": "0.7.0",
+  "version": "0.8.0",
   "description": "An Images workspace for DeepSeek Harness: art-direct a scene, pick a Runware model from clickable priced choices in the chat, generate with Runware (Nano Banana, GPT Image, Kling, FLUX, Seedream and vector models) or fal.ai, keep every result, and animate the winner with Kling image-to-video.",
   "keywords": [
     "dsh-plugin",

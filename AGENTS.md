@@ -1,7 +1,7 @@
 # Agent installation guide
 
 Use this guide when someone asks you to install, update, verify, or remove `dsh-image-studio` in a DeepSeek Harness
-profile. Current release: **dsh-image-studio@0.7.0**, qualified against DSH core **0.3.0-rc.2**.
+profile. Current release: **dsh-image-studio@0.8.0**, qualified against DSH core **0.3.0-rc.2**.
 
 ## Safety
 

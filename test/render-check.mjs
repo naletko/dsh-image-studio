@@ -259,7 +259,10 @@ test('a loaded page goes straight to the tabs, counters and gallery without the 
 	const scroller = findAll(tree, 'div').find((node) => node.props.className === 'dsh-is-scrollarea');
 	assert.ok(scroller, 'the whole panel has one scroll surface');
 	assert.match(textOf(scroller), /Галерея/, 'the tabs live inside the scroll area');
-	assert.equal(/Создать изображение/.test(textOf(scroller)), false, 'the create action stays in the footer');
+	assert.equal(/Создать изображение/.test(textOf(scroller)), false, 'the create action floats above the scroller');
+	assert.ok(findAll(tree, 'div').some((node) => node.props.className === 'dsh-is-fab'),
+		'the create action is a floating button, not a footer strip');
+	assert.equal(findAll(tree, 'div').some((node) => node.props.className === 'dsh-is-footer'), false);
 
 	// Both entries render: an image and a video with its duration badge.
 	assert.equal(findAll(tree, 'img').length, 1);
@@ -283,6 +286,34 @@ test('the create action opens the composer with the model, tier and price contro
 	assert.match(text, /Nano Banana 3/, 'the Runware model picker lists the catalogue');
 	assert.match(text, /\$0\.0336 за изображение/, 'the composer shows the published price before generating');
 	assert.match(text, /Сгенерировать/);
+
+	const scroller = findAll(tree, 'div').find((node) => node.props.className === 'dsh-is-scrollarea');
+	assert.equal(findAll(scroller, 'textarea').length, 0, 'the sheet overlays the panel instead of sitting inside the scroller');
+	const overlay = findAll(tree, 'div').find((node) => String(node.props.className).includes('dsh-is-sheet-overlay'));
+	assert.ok(overlay, 'the composer is a bottom-sheet overlay');
+	const sheet = findAll(tree, 'div').find((node) => String(node.props.className).split(' ').includes('dsh-is-sheet'));
+	assert.ok(sheet, 'the overlay carries the sheet');
+	assert.equal(sheet.props['aria-modal'], 'true');
+});
+
+test('the bottom sheet slides both ways and the create button floats without a footer bar', () => {
+	assert.match(source, /@keyframes dsh-is-sheet-up/);
+	assert.match(source, /@keyframes dsh-is-sheet-down/);
+	assert.match(source, /\.dsh-is-sheet\.dsh-is-closing\s*\{[^}]*animation:\s*dsh-is-sheet-down/s);
+	assert.match(source, /\.dsh-is-fab\s*\{[^}]*position:\s*absolute/s);
+	assert.equal(/\.dsh-is-footer\s*\{/.test(source), false, 'the old full-width footer strip is gone');
+});
+
+test('the closing state puts the slide-down animation on the sheet and its backdrop', () => {
+	const { components, render, findAll, seeds, react } = loadHarness();
+	seeds.set(components.ImagesPanel, { 0: loadedState, 1: [], 30: true, 31: true });
+	const tree = render(react.createElement(components.ImagesPanel, {}));
+	const overlay = findAll(tree, 'div').find((node) => String(node.props.className).includes('dsh-is-sheet-overlay'));
+	assert.match(overlay.props.className, /dsh-is-closing/);
+	const sheet = findAll(tree, 'div').find((node) => String(node.props.className).split(' ').includes('dsh-is-sheet'));
+	assert.match(sheet.props.className, /dsh-is-closing/);
+	const close = findAll(sheet, 'button').find((node) => node.props['aria-label'] === 'Закрыть');
+	assert.equal(typeof close.props.onClick, 'function', 'the cross starts the slide-down close');
 });
 
 test('a page without a key tells the person where to put it', () => {

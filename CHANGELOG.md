@@ -4,6 +4,23 @@ Notable changes to `dsh-image-studio`, newest first. The version in
 [package.json](package.json) is the one running; [compatibility.json](compatibility.json) lists the DSH cores each
 release was qualified against.
 
+## 0.8.0
+
+- **The create form is now a bottom sheet.** Pressing **＋ Create image** slides a sheet up from the bottom of the
+  panel; it sits above the gallery instead of being inserted at the top, so the page never jumps. The sheet scrolls
+  internally, with the header and Generate button fixed. The **×** (or Escape, or a backdrop click) slides it back down
+  after a 200–260 ms ease; the panel underneath keeps its scroll position.
+- **The floating button has no footer strip.** The gallery now reaches the bottom edge of the panel. **＋ Create image**
+  floats over the content at the bottom-right, and during a queued generation a small progress pill takes its place
+  instead of opening a full-width bar. The scroller has transparent bottom padding so the last row can be reached.
+- **A more deliberate form.** The prompt is a proper bordered field, the provider/model/aspect/count/tier/format
+  controls are a responsive grid, the price is a distinct summary line, and the primary action is a full-width
+  **Generate** button at the bottom of the sheet. The custom-fal-model row and the local ComfyUI address live inside
+  the sheet too. The right-sidebar variant still drops the repeated page title.
+- **Tests.** Render tests cover the overlay sheet (5 selects and price inside it, outside the scroll area), opening and
+  closing keyframes, the floating create action, and the absence of the old footer strip. README and Russian README
+  descriptions are updated.
+
 ## 0.7.0
 
 - **The panel opens on the gallery again.** The prompt composer is no longer permanent: the page and the right-sidebar

@@ -26,17 +26,19 @@ Images
 1. **Install** the plugin (see [Install](#install)) and open **Images** in the sidebar.
 2. **Paste your Runware API key** into **Settings → Plugins → Image Studio** and press **Save**. A fal.ai key is
    optional and lives in the same card: see [Keys — Runware and fal.ai](#keys--runware-and-falai).
-3. Press **＋ Create image** at the bottom when you need a picture. The composer opens with the prompt, provider,
-   model, tier, format, aspect and variant count; the line under the controls shows the published estimate, then press
-   **Generate**. The gallery stays the default view.
+3. Press **＋ Create image** when you need a picture. A bottom sheet slides up over the gallery with the prompt,
+   provider, model, tier, format, aspect and variant count; the price line sits under the controls, then press
+   **Generate**. The sheet closes with its **×** (or Escape) and slides back down without moving the page. The gallery
+   stays the default view.
 4. Click a result: the lightbox downloads the original, copies the prompt, marks a favourite, and offers
    **Animate in Kling**.
 
 ## What you get
 
 - **A real page, not a chat message.** The sidebar gains an **Images** entry. It opens on the gallery, templates and
-  montage tabs; **＋ Create image** at the bottom opens the small composer only when you need it. The whole panel is one
-  scroll surface, and the right-sidebar variant drops the repeated page title and uses tighter padding.
+  montage tabs; **＋ Create image** floats over the bottom edge and opens a bottom sheet only when you need it. There
+  is no reserved footer strip and the sheet does not push the gallery. The whole panel is one scroll surface; the
+  right-sidebar variant drops the repeated page title and uses tighter padding.
 - **Runware underneath, and it is the default.** The curated menu currently covers Nano Banana 3, Nano Banana 2.1,
   Nano Banana 2 Lite, GPT Image 2.6 Flare and Sunburst, Kling IMAGE 4.0 and 3.0, FLUX 3 Image Klein, Seedream 5.0
   Flash and Recraft V4 Pro Vector. Models are addressed by Runware AIR such as `google:gemini-nano-banana@3`; the SVG

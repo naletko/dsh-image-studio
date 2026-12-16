@@ -581,26 +581,66 @@ window.__ModuleLoader__.load({
 .dsh-is-banner-ok { border-color: var(--dsw-alias-state-success-primary, #3fa96b); color: var(--dsw-alias-state-success-primary, #3fa96b); }
 .dsh-is-banner button { margin-left: auto; }
 
-.dsh-is-composer {
-	border: 1px solid var(--dsw-alias-border-l2, rgba(255,255,255,0.10));
-	border-radius: var(--dsw-radius-lg, 14px);
-	background: var(--dsw-alias-bg-layer-1, rgba(255,255,255,0.02));
-	padding: 16px; margin-top: 12px;
-	display: flex; flex-direction: column; gap: 12px;
-	box-shadow: var(--dsw-elevation-prominent, 0 10px 30px rgba(0,0,0,0.18));
+.dsh-is-sheet-overlay {
+	position: absolute; inset: 0; z-index: 40; display: flex; align-items: flex-end; justify-content: center;
+	background: rgba(0,0,0,0.5); animation: dsh-is-fade-in 180ms ease-out both;
 }
-.dsh-is-sheet-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
-.dsh-is-sheet-head h3 { margin: 0; font-size: 15px; font-weight: 600; }
-.dsh-is-footer { flex: 0 0 auto; display: flex; align-items: center; justify-content: flex-end; flex-wrap: wrap; gap: 8px 12px; padding-top: 10px; }
-.dsh-is-create { padding: 6px 12px; }
+.dsh-is-sheet-overlay.dsh-is-closing { animation: dsh-is-fade-out 170ms ease-in both; pointer-events: none; }
+.dsh-is-sheet {
+	display: flex; flex-direction: column; width: 100%; max-width: 720px; max-height: 88%; min-height: 0;
+	box-sizing: border-box; overflow: hidden;
+	background: var(--dsw-alias-bg-base, #14161a);
+	color: var(--dsw-alias-label-primary, #e9ecf1);
+	border: 1px solid var(--dsw-alias-border-l2, rgba(255,255,255,0.10)); border-bottom: none;
+	border-radius: 18px 18px 0 0;
+	box-shadow: 0 -18px 46px rgba(0,0,0,0.38);
+	animation: dsh-is-sheet-up 260ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+.dsh-is-sheet.dsh-is-closing { animation: dsh-is-sheet-down 200ms cubic-bezier(0.4, 0, 1, 1) both; }
+.dsh-is-sheet-grip {
+	flex: 0 0 auto; width: 38px; height: 4px; border-radius: 2px; margin: 10px auto 0;
+	background: var(--dsw-alias-label-tertiary, #8b93a1); opacity: 0.45;
+}
+.dsh-is-sheet-head { flex: 0 0 auto; display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 8px 18px 6px; }
+.dsh-is-sheet-head h3 { margin: 0; font-size: 16px; font-weight: 600; }
+.dsh-is-sheet-body {
+	flex: 1 1 auto; min-height: 0; overflow-y: auto; overscroll-behavior: contain;
+	padding: 4px 18px 12px; display: flex; flex-direction: column; gap: 12px;
+}
+.dsh-is-sheet-body .dsh-is-banner,
+.dsh-is-sheet-body .dsh-is-chips { margin-top: 0; }
+.dsh-is-sheet-footer {
+	flex: 0 0 auto; padding: 12px 18px 16px;
+	border-top: 1px solid var(--dsw-alias-border-l2, rgba(255,255,255,0.08));
+}
+.dsh-is-sheet-generate { width: 100%; padding: 9px 14px; font-size: 13.5px; }
+.dsh-is-fab { position: absolute; z-index: 20; right: 18px; bottom: 16px; display: flex; align-items: center; max-width: calc(100% - 36px); }
+.dsh-is-compact .dsh-is-fab { right: 12px; bottom: 10px; max-width: calc(100% - 24px); }
+.dsh-is-create { padding: 6px 12px; white-space: nowrap; box-shadow: 0 6px 20px rgba(0,0,0,0.3); }
+.dsh-is-progress-float {
+	padding: 7px 11px; border-radius: 999px;
+	background: var(--dsw-alias-bg-layer-3, rgba(255,255,255,0.08));
+	border: 1px solid var(--dsw-alias-border-l2, rgba(255,255,255,0.10));
+	box-shadow: 0 6px 20px rgba(0,0,0,0.3);
+}
 .dsh-is-content { margin-top: 12px; }
 .dsh-is-prompt {
-	width: 100%; min-height: 54px; max-height: 180px; resize: vertical; box-sizing: border-box;
-	background: transparent; border: none; outline: none; color: inherit;
+	width: 100%; min-height: 92px; max-height: 240px; resize: vertical; box-sizing: border-box;
+	background: var(--dsw-alias-bg-layer-2, rgba(255,255,255,0.03));
+	border: 1px solid var(--dsw-alias-border-l2, rgba(255,255,255,0.10));
+	border-radius: var(--dsw-radius-md, 10px); padding: 12px 13px; outline: none; color: inherit;
 	font: inherit; font-size: 14px; line-height: 1.5;
 }
+.dsh-is-prompt:focus { border-color: var(--dsw-alias-label-tertiary, #8b93a1); }
 .dsh-is-prompt::placeholder { color: var(--dsw-alias-label-tertiary, #7b8390); }
 .dsh-is-controls { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.dsh-is-sheet-controls { display: grid; grid-template-columns: repeat(auto-fit, minmax(148px, 1fr)); align-items: end; gap: 10px 12px; }
+.dsh-is-sheet-controls .dsh-is-field { flex-direction: column; align-items: stretch; gap: 5px; font-size: 11.5px; }
+.dsh-is-sheet-controls .dsh-is-field > select,
+.dsh-is-sheet-controls .dsh-is-field > input { width: 100%; box-sizing: border-box; min-height: 34px; padding: 6px 9px; font-size: 12.5px; border-radius: 10px; }
+.dsh-is-sheet-controls .dsh-is-field > span { width: 100%; }
+.dsh-is-sheet-price { display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px 8px; font-size: 12px; color: var(--dsw-alias-label-tertiary, #8b93a1); }
+.dsh-is-price-value { font-size: 14px; font-weight: 600; color: var(--dsw-alias-label-primary, #e9ecf1); }
 .dsh-is-field { display: flex; align-items: center; gap: 6px; font-size: 12px; color: var(--dsw-alias-label-tertiary, #8b93a1); }
 .dsh-is-field select {
 	background: var(--dsw-alias-bg-layer-3, rgba(255,255,255,0.05));
@@ -657,7 +697,7 @@ window.__ModuleLoader__.load({
 	color: inherit; font: inherit; font-size: 12.5px; padding: 5px 10px; min-width: 190px;
 }
 
-.dsh-is-scrollarea { flex: 1 1 auto; min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding-right: 4px; }
+.dsh-is-scrollarea { flex: 1 1 auto; min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding-right: 4px; padding-bottom: 58px; }
 .dsh-is-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 14px; }
 .dsh-is-card {
 	position: relative; border: 1px solid var(--dsw-alias-border-l2, rgba(255,255,255,0.08));
@@ -774,6 +814,14 @@ window.__ModuleLoader__.load({
 }
 .dsh-is-library-ok { font-size: 12px; color: var(--dsw-alias-state-success-primary, #3fa96b); }
 .dsh-is-tab-title { display: inline-flex; align-items: center; gap: 6px; }
+@keyframes dsh-is-sheet-up { from { transform: translateY(100%); } to { transform: translateY(0); } }
+@keyframes dsh-is-sheet-down { from { transform: translateY(0); } to { transform: translateY(100%); } }
+@keyframes dsh-is-fade-in { from { opacity: 0; } to { opacity: 1; } }
+@keyframes dsh-is-fade-out { from { opacity: 1; } to { opacity: 0; } }
+@media (prefers-reduced-motion: reduce) {
+	.dsh-is-sheet-overlay, .dsh-is-sheet,
+	.dsh-is-sheet-overlay.dsh-is-closing, .dsh-is-sheet.dsh-is-closing { animation-duration: 1ms; }
+}
 `;
 
 		/** Inject the stylesheet once per document. */
@@ -1681,7 +1729,7 @@ window.__ModuleLoader__.load({
 				gitResult !== '' ? h('span', { className: 'dsh-is-library-ok' }, gitResult) : null);
 		}
 
-		/** The Images page: prompt bar, templates, gallery, and the lightbox. */
+		/** The Images page: tabs and gallery, with the composer and lightbox as overlays. */
 		function ImagesPanel({ compact = false } = {}) {
 			const dict = strings();
 			useStyles();
@@ -1783,17 +1831,38 @@ window.__ModuleLoader__.load({
 			// Declared last so the hook order above stays what the render tests seed.
 			const upd = useUpdate();
 			const [composerOpen, setComposerOpen] = useState(false);
-			const scrollRef = useRef(null);
+			const [composerClosing, setComposerClosing] = useState(false);
+			const closeTimer = useRef(null);
 			const openComposer = () => {
+				if (closeTimer.current) {
+					clearTimeout(closeTimer.current);
+					closeTimer.current = null;
+				}
 				setError('');
+				setComposerClosing(false);
 				setComposerOpen(true);
-				setTimeout(() => {
-					const view = scrollRef.current;
-					if (view && typeof view.scrollTo === 'function') view.scrollTo({ top: 0 });
-					else if (view) view.scrollTop = 0;
-					if (promptRef.current) promptRef.current.focus();
-				}, 0);
+				setTimeout(() => { if (promptRef.current) promptRef.current.focus(); }, 0);
 			};
+			const closeComposer = () => {
+				if (!composerOpen || composerClosing) return;
+				setComposerClosing(true);
+				if (closeTimer.current) clearTimeout(closeTimer.current);
+				closeTimer.current = setTimeout(() => {
+					setComposerOpen(false);
+					setComposerClosing(false);
+					closeTimer.current = null;
+				}, 230);
+			};
+			useEffect(() => () => {
+				if (closeTimer.current) clearTimeout(closeTimer.current);
+			}, []);
+			useEffect(() => {
+				if (!composerOpen) return undefined;
+				if (typeof document === 'undefined' || typeof document.addEventListener !== 'function') return undefined;
+				const onKeyDown = (event) => { if (event.key === 'Escape') closeComposer(); };
+				document.addEventListener('keydown', onKeyDown);
+				return () => document.removeEventListener('keydown', onKeyDown);
+			}, [composerOpen, composerClosing]);
 
 			// The local provider's own state. It comes after `useUpdate` on purpose:
 			// the render suite seeds hook cells by index, and a state added above
@@ -1997,7 +2066,7 @@ window.__ModuleLoader__.load({
 						}),
 					});
 					setJob(body.job);
-					setComposerOpen(false);
+					closeComposer();
 				} catch (failure) {
 					setError(failure.message);
 				}
@@ -2035,8 +2104,193 @@ window.__ModuleLoader__.load({
 				openComposer();
 			};
 
+			const sheetNode = composerOpen
+				? h('div', {
+					className: `dsh-is-sheet-overlay${composerClosing ? ' dsh-is-closing' : ''}`,
+					onMouseDown: (event) => { if (event.target === event.currentTarget) closeComposer(); },
+				},
+					h('div', {
+						className: `dsh-is-sheet${composerClosing ? ' dsh-is-closing' : ''}`,
+						role: 'dialog',
+						'aria-modal': 'true',
+						'aria-label': dict.createImage,
+					},
+						h('div', { className: 'dsh-is-sheet-grip', 'aria-hidden': 'true' }),
+						h('div', { className: 'dsh-is-sheet-head' },
+							h('h3', null, dict.createImage),
+							h('button', {
+								className: 'dsh-is-icon-button',
+								'aria-label': dict.close,
+								title: dict.close,
+								onClick: closeComposer,
+							}, h(IconClose, { size: 16 }))),
+						h('div', { className: 'dsh-is-sheet-body' },
+							!keyReady && keyNeeded && state
+								? h('div', { className: 'dsh-is-banner dsh-is-banner-error' },
+									h('span', null, provider === 'runware'
+										? `${dict.noRunwareKey}. ${dict.noRunwareKeyHint}`
+										: `${dict.noKey}. ${dict.noKeyHint}`))
+								: null,
+							error !== ''
+								? h('div', { className: 'dsh-is-banner dsh-is-banner-error' },
+									h('span', null, error),
+									h('button', { className: 'dsh-is-button', onClick: () => setError('') }, dict.close))
+								: null,
+							h('textarea', {
+								ref: promptRef,
+								className: 'dsh-is-prompt',
+								value: prompt,
+								placeholder: dict.promptPlaceholder,
+								onChange: (event) => setPrompt(event.target.value),
+								onKeyDown: (event) => {
+									if (event.key === 'Enter' && (event.metaKey || event.ctrlKey)) {
+										event.preventDefault();
+										void generate();
+									}
+								},
+							}),
+							h('div', { className: 'dsh-is-controls dsh-is-sheet-controls' },
+								catalog
+									? h('span', { className: 'dsh-is-field' }, dict.provider,
+										h('span', { style: { display: 'flex', gap: '6px', flexWrap: 'wrap' } },
+											h('button', {
+												className: 'dsh-is-chip',
+												'aria-pressed': provider === 'runware',
+												onClick: () => switchProvider('runware'),
+											}, dict.providerRunware),
+											h('button', {
+												className: 'dsh-is-chip',
+												'aria-pressed': provider === 'fal',
+												onClick: () => switchProvider('fal'),
+											}, dict.providerFal),
+											h('button', {
+												className: 'dsh-is-chip',
+												'aria-pressed': provider === 'local',
+												onClick: () => switchProvider('local'),
+											}, dict.providerLocal)))
+									: null,
+								catalog && provider === 'runware' ? h('span', { className: 'dsh-is-field' }, dict.model,
+									h('select', {
+										value: selectedModel ? selectedModel.id : '',
+										onChange: (event) => chooseRunwareModel(event.target.value),
+									}, runwareModels.map((entry) => h('option', { key: entry.id, value: entry.id }, entry.label)))) : null,
+								catalog && provider === 'fal' ? h('span', { className: 'dsh-is-field' }, dict.model,
+									h('select', { value: model, onChange: (event) => setModel(event.target.value) },
+										falModels.map((entry) => h('option', { key: entry.id, value: entry.id }, entry.custom ? `${entry.label} ${dict.modelCustom}` : entry.label))),
+									h('button', {
+										className: 'dsh-is-chip',
+										'aria-pressed': modelOpen,
+										title: dict.modelAddHint,
+										onClick: () => setModelOpen(!modelOpen),
+									}, dict.modelAdd)) : null,
+								catalog ? h('span', { className: 'dsh-is-field' }, dict.aspect,
+									h('select', { value: aspect, onChange: (event) => setAspect(event.target.value) },
+										catalog.aspects.map((entry) => h('option', { key: entry, value: entry }, entry)))) : null,
+								h('span', { className: 'dsh-is-field' }, dict.count,
+									h('select', {
+										value: String(provider === 'runware' && selectedModel && selectedModel.supportsCount === false ? 1 : count),
+										disabled: provider === 'runware' && selectedModel && selectedModel.supportsCount === false,
+										onChange: (event) => setCount(Number(event.target.value)),
+									}, [1, 2, 3, 4, 6, 8].map((value) => h('option', { key: value, value: String(value) }, String(value))))),
+								provider === 'runware' && selectedModel && selectedModel.tiers.length > 0
+									? h('span', { className: 'dsh-is-field' }, dict.resolution,
+										h('select', {
+											value: selectedTier ? selectedTier.id : '',
+											onChange: (event) => setResolution(event.target.value),
+										}, selectedModel.tiers.map((tier) => h('option', { key: tier.id, value: tier.id }, tier.label))))
+									: null,
+								provider === 'runware' && selectedModel && selectedModel.formats.length > 0
+									? h('span', { className: 'dsh-is-field' }, dict.outputFormat,
+										h('select', {
+											value: selectedModel.formats.includes(format) ? format : selectedModel.defaultFormat,
+											onChange: (event) => setFormat(event.target.value),
+										}, selectedModel.formats.map((entry) => h('option', { key: entry, value: entry }, entry))))
+									: null,
+								selectedModel && provider === 'fal' && selectedModel.qualities.length > 0
+									? h('span', { className: 'dsh-is-field' }, dict.quality,
+										h('select', { value: quality, onChange: (event) => setQuality(event.target.value) },
+											['', ...selectedModel.qualities].map((value) => h('option', { key: value || 'auto', value }, value || 'auto'))))
+									: null,
+								selectedModel && provider === 'fal' && selectedModel.resolutions.length > 0
+									? h('span', { className: 'dsh-is-field' }, dict.resolution,
+										h('select', { value: resolution, onChange: (event) => setResolution(event.target.value) },
+											['', ...selectedModel.resolutions].map((value) => h('option', { key: value || 'default', value }, value || 'default'))))
+									: null),
+							modelOpen
+								? h('div', { className: 'dsh-is-chips' },
+									h('input', {
+										className: 'dsh-is-search',
+										type: 'text',
+										value: modelDraft,
+										placeholder: dict.modelAddPlaceholder,
+										style: { flex: '1 1 200px' },
+										onChange: (event) => setModelDraft(event.target.value),
+										onKeyDown: (event) => { if (event.key === 'Enter') void addModel(); },
+									}),
+									h('button', {
+										className: 'dsh-is-button dsh-is-button-primary',
+										disabled: modelBusy || modelDraft.trim() === '',
+										onClick: () => void addModel(),
+									}, modelBusy ? dict.saving : dict.modelAddButton),
+									(state && state.config.customModels ? state.config.customModels : []).map((id) => h('button', {
+										key: id,
+										className: 'dsh-is-chip',
+										title: dict.modelRemove,
+										onClick: () => void removeModel(id),
+									}, `${id} ✕`)))
+								: null,
+							estimate && selectedModel
+								? h('div', { className: 'dsh-is-sheet-price', title: selectedModel.note },
+									h('span', null, dict.priceEstimate),
+									h('span', { className: 'dsh-is-price-value' },
+										`$${estimate.pricePerImage.toFixed(4)} ${dict.pricePerImage} × ${estimateCount} = $${estimate.total.toFixed(4)}`),
+									estimate.exact ? null : h('span', null, '*'),
+									h('span', null, `· ${dict.pricingChecked} ${catalog.runwarePricingAsOf}`))
+								: null,
+							busy
+								? h('div', { className: 'dsh-is-progress' },
+									h('span', { className: 'dsh-is-spinner' }),
+									h('span', null,
+										job.status === 'queued' ? dict.queued : dict.running,
+										typeof job.queuePosition === 'number' ? ` · ${dict.position} ${job.queuePosition}` : '',
+										readyItems > 0 ? ` · ${readyItems}/${(job.request && job.request.count) || readyItems}` : ''))
+								: null,
+							catalog && provider === 'local'
+								? h('div', { className: 'dsh-is-chips' },
+									h('span', { className: 'dsh-is-field' }, dict.localUrl,
+										h('input', {
+											className: 'dsh-is-search',
+											type: 'text',
+											value: localUrl,
+											placeholder: dict.localUrlHint,
+											title: dict.localUrlHint,
+											style: { flex: '1 1 200px' },
+											onChange: (event) => setLocalUrl(event.target.value),
+											onKeyDown: (event) => { if (event.key === 'Enter') void checkLocal(); },
+										})),
+									h('button', {
+										className: 'dsh-is-button',
+										disabled: localBusy || localUrl.trim() === '',
+										onClick: () => void checkLocal(),
+									}, localBusy ? dict.localChecking : dict.localCheck),
+									localStatus
+										? h('span', {
+											className: localStatus.reachable === true ? 'dsh-is-library-ok' : 'dsh-is-banner-error',
+										}, localStatus.reachable === true
+											? `${dict.localReachable}${localStatus.version ? ` · v${localStatus.version}` : ''}${localStatus.device ? ` · ${localStatus.device}` : ''}${typeof localStatus.vram === 'number' ? ` · ${Math.round(localStatus.vram / 1024 / 1024 / 1024)} GB VRAM` : ''}`
+											: dict.localUnreachable.replace('{url}', localStatus.url || localAddress))
+										: null)
+								: null),
+						h('div', { className: 'dsh-is-sheet-footer' },
+							h('button', {
+								className: 'dsh-is-button dsh-is-button-primary dsh-is-sheet-generate',
+								disabled: busy || (keyNeeded && !keyReady),
+								onClick: () => void generate(),
+							}, busy ? dict.generateMore : dict.generate))))
+				: null;
+
 			return h('div', { className: compact ? 'dsh-is-root dsh-is-compact' : 'dsh-is-root' },
-				h('div', { className: 'dsh-is-scrollarea', ref: scrollRef },
+				h('div', { className: 'dsh-is-scrollarea' },
 				compact ? null : h('div', { className: 'dsh-is-head' },
 					h('div', null,
 						h('h1', { className: 'dsh-is-title' }, dict.title),
@@ -2068,145 +2322,6 @@ window.__ModuleLoader__.load({
 						h('button', { className: 'dsh-is-button', onClick: () => setError('') }, dict.close))
 					: null,
 				notice !== '' ? h('div', { className: 'dsh-is-banner dsh-is-banner-ok' }, h('span', null, notice)) : null,
-
-				composerOpen ? h('div', { className: 'dsh-is-composer', 'aria-label': dict.createImage },
-					h('div', { className: 'dsh-is-sheet-head' },
-						h('h3', null, dict.createImage),
-						h('button', {
-							className: 'dsh-is-icon-button',
-							'aria-label': dict.close,
-							onClick: () => setComposerOpen(false),
-						}, h(IconClose, { size: 16 }))),
-					h('textarea', {
-						ref: promptRef,
-						className: 'dsh-is-prompt',
-						value: prompt,
-						placeholder: dict.promptPlaceholder,
-						onChange: (event) => setPrompt(event.target.value),
-						onKeyDown: (event) => {
-							if (event.key === 'Enter' && (event.metaKey || event.ctrlKey)) {
-								event.preventDefault();
-								void generate();
-							}
-						},
-					}),
-					h('div', { className: 'dsh-is-controls' },
-						catalog
-							? h('span', { className: 'dsh-is-field' }, dict.provider,
-								h('span', { style: { display: 'flex', gap: '6px' } },
-									h('button', {
-										className: 'dsh-is-chip',
-										'aria-pressed': provider === 'runware',
-										onClick: () => switchProvider('runware'),
-									}, dict.providerRunware),
-									h('button', {
-										className: 'dsh-is-chip',
-										'aria-pressed': provider === 'fal',
-										onClick: () => switchProvider('fal'),
-									}, dict.providerFal),
-									h('button', {
-										className: 'dsh-is-chip',
-										'aria-pressed': provider === 'local',
-										onClick: () => switchProvider('local'),
-									}, dict.providerLocal)))
-							: null,
-						catalog && provider === 'runware' ? h('span', { className: 'dsh-is-field' }, dict.model,
-							h('select', {
-								value: selectedModel ? selectedModel.id : '',
-								onChange: (event) => chooseRunwareModel(event.target.value),
-							}, runwareModels.map((entry) => h('option', { key: entry.id, value: entry.id }, entry.label)))) : null,
-						catalog && provider === 'fal' ? h('span', { className: 'dsh-is-field' }, dict.model,
-							h('select', { value: model, onChange: (event) => setModel(event.target.value) },
-								falModels.map((entry) => h('option', { key: entry.id, value: entry.id }, entry.custom ? `${entry.label} ${dict.modelCustom}` : entry.label))),
-							h('button', {
-								className: 'dsh-is-chip',
-								'aria-pressed': modelOpen,
-								title: dict.modelAddHint,
-								onClick: () => setModelOpen(!modelOpen),
-							}, dict.modelAdd)) : null,
-						catalog ? h('span', { className: 'dsh-is-field' }, dict.aspect,
-							h('select', { value: aspect, onChange: (event) => setAspect(event.target.value) },
-								catalog.aspects.map((entry) => h('option', { key: entry, value: entry }, entry)))) : null,
-						h('span', { className: 'dsh-is-field' }, dict.count,
-							h('select', {
-								value: String(provider === 'runware' && selectedModel && selectedModel.supportsCount === false ? 1 : count),
-								disabled: provider === 'runware' && selectedModel && selectedModel.supportsCount === false,
-								onChange: (event) => setCount(Number(event.target.value)),
-							}, [1, 2, 3, 4, 6, 8].map((value) => h('option', { key: value, value: String(value) }, String(value))))),
-						provider === 'runware' && selectedModel && selectedModel.tiers.length > 0
-							? h('span', { className: 'dsh-is-field' }, dict.resolution,
-								h('select', {
-									value: selectedTier ? selectedTier.id : '',
-									onChange: (event) => setResolution(event.target.value),
-								}, selectedModel.tiers.map((tier) => h('option', { key: tier.id, value: tier.id }, tier.label))))
-							: null,
-						provider === 'runware' && selectedModel && selectedModel.formats.length > 0
-							? h('span', { className: 'dsh-is-field' }, dict.outputFormat,
-								h('select', {
-									value: selectedModel.formats.includes(format) ? format : selectedModel.defaultFormat,
-									onChange: (event) => setFormat(event.target.value),
-								}, selectedModel.formats.map((entry) => h('option', { key: entry, value: entry }, entry))))
-							: null,
-						selectedModel && provider === 'fal' && selectedModel.qualities.length > 0
-							? h('span', { className: 'dsh-is-field' }, dict.quality,
-								h('select', { value: quality, onChange: (event) => setQuality(event.target.value) },
-									['', ...selectedModel.qualities].map((value) => h('option', { key: value || 'auto', value }, value || 'auto'))))
-							: null,
-						selectedModel && provider === 'fal' && selectedModel.resolutions.length > 0
-							? h('span', { className: 'dsh-is-field' }, dict.resolution,
-								h('select', { value: resolution, onChange: (event) => setResolution(event.target.value) },
-									['', ...selectedModel.resolutions].map((value) => h('option', { key: value || 'default', value }, value || 'default'))))
-							: null,
-						h('div', { className: 'dsh-is-spacer' }),
-						busy
-							? h('div', { className: 'dsh-is-progress' },
-								h('span', { className: 'dsh-is-spinner' }),
-								h('span', null,
-									job.status === 'queued' ? dict.queued : dict.running,
-									typeof job.queuePosition === 'number' ? ` · ${dict.position} ${job.queuePosition}` : '',
-									readyItems > 0 ? ` · ${readyItems}/${(job.request && job.request.count) || readyItems}` : ''))
-							: null,
-						h('button', {
-							className: 'dsh-is-button dsh-is-button-primary',
-							disabled: busy || (keyNeeded && !keyReady),
-							onClick: () => void generate(),
-						}, busy ? dict.generateMore : dict.generate))) : null,
-				composerOpen && estimate && selectedModel
-					? h('div', { className: 'dsh-is-chips', title: selectedModel.note },
-						h('span', { className: 'dsh-is-hint' },
-							`${dict.priceEstimate}: $${estimate.pricePerImage.toFixed(4)} ${dict.pricePerImage} × ${estimateCount} = $${estimate.total.toFixed(4)}`
-							+ (estimate.exact ? '' : ' *')
-							+ ` · ${dict.pricingChecked} ${catalog.runwarePricingAsOf}`))
-					: null,
-
-				// The local provider's own row: the address, the one control that proves
-				// whether anything is listening there, and that answer verbatim.
-				composerOpen && catalog && provider === 'local'
-					? h('div', { className: 'dsh-is-chips' },
-						h('span', { className: 'dsh-is-field' }, dict.localUrl,
-							h('input', {
-								className: 'dsh-is-search',
-								type: 'text',
-								value: localUrl,
-								placeholder: dict.localUrlHint,
-								title: dict.localUrlHint,
-								style: { flex: '1 1 260px' },
-								onChange: (event) => setLocalUrl(event.target.value),
-								onKeyDown: (event) => { if (event.key === 'Enter') void checkLocal(); },
-							})),
-						h('button', {
-							className: 'dsh-is-button',
-							disabled: localBusy || localUrl.trim() === '',
-							onClick: () => void checkLocal(),
-						}, localBusy ? dict.localChecking : dict.localCheck),
-						localStatus
-							? h('span', {
-								className: localStatus.reachable === true ? 'dsh-is-library-ok' : 'dsh-is-banner-error',
-							}, localStatus.reachable === true
-								? `${dict.localReachable}${localStatus.version ? ` · v${localStatus.version}` : ''}${localStatus.device ? ` · ${localStatus.device}` : ''}${typeof localStatus.vram === 'number' ? ` · ${Math.round(localStatus.vram / 1024 / 1024 / 1024)} GB VRAM` : ''}`
-								: dict.localUnreachable.replace('{url}', localStatus.url || localAddress))
-							: null)
-					: null,
 
 				h('div', { className: 'dsh-is-tabs', role: 'tablist' },
 					h('button', { className: 'dsh-is-tab', role: 'tab', 'aria-selected': tab === 'gallery', onClick: () => setTab('gallery') }, dict.tabGallery),
@@ -2260,30 +2375,6 @@ window.__ModuleLoader__.load({
 						}, dict.cancel))
 					: null,
 
-				modelOpen
-					? h('div', { className: 'dsh-is-chips' },
-						h('input', {
-							className: 'dsh-is-search',
-							type: 'text',
-							value: modelDraft,
-							placeholder: dict.modelAddPlaceholder,
-							style: { flex: '1 1 280px' },
-							onChange: (event) => setModelDraft(event.target.value),
-							onKeyDown: (event) => { if (event.key === 'Enter') void addModel(); },
-						}),
-						h('button', {
-							className: 'dsh-is-button dsh-is-button-primary',
-							disabled: modelBusy || modelDraft.trim() === '',
-							onClick: () => void addModel(),
-						}, modelBusy ? dict.saving : dict.modelAddButton),
-						(state && state.config.customModels ? state.config.customModels : []).map((id) => h('button', {
-							key: id,
-							className: 'dsh-is-chip',
-							title: dict.modelRemove,
-							onClick: () => void removeModel(id),
-						}, `${id} ✕`)))
-					: null,
-
 				h('div', { className: 'dsh-is-content' },
 					tab === 'montage' && catalog
 						? h(MontageTab, {
@@ -2320,24 +2411,23 @@ window.__ModuleLoader__.load({
 									onCopyPrompt: copyPrompt,
 								}))))),
 
-				!composerOpen || busy
-					? h('div', { className: 'dsh-is-footer' },
+				!composerOpen
+					? h('div', { className: 'dsh-is-fab' },
 						busy
-							? h('div', { className: 'dsh-is-progress' },
+							? h('div', { className: 'dsh-is-progress dsh-is-progress-float' },
 								h('span', { className: 'dsh-is-spinner' }),
 								h('span', null,
 									job.status === 'queued' ? dict.queued : dict.running,
 									typeof job.queuePosition === 'number' ? ` · ${dict.position} ${job.queuePosition}` : '',
 									readyItems > 0 ? ` · ${readyItems}/${(job.request && job.request.count) || readyItems}` : ''))
-							: null,
-						!composerOpen
-							? h('button', {
+							: h('button', {
 								className: 'dsh-is-button dsh-is-button-primary dsh-is-create',
-								disabled: state === null || busy,
+								disabled: state === null,
 								onClick: openComposer,
-							}, '＋ ', dict.createImage)
-							: null)
+							}, '＋ ', dict.createImage))
 					: null,
+
+				sheetNode,
 
 				preview && catalog
 					? h(Lightbox, {
