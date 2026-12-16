@@ -198,6 +198,18 @@ const loadedState = {
 		fal: { configured: true, source: 'file', writable: true },
 		runware: { configured: true, source: 'file', writable: true },
 	},
+	library: {
+		source: 'studio',
+		workspaces: [
+			{ name: 'site', dir: 'C:/work/site' },
+			{ name: 'shop', dir: 'C:/work/shop' },
+		],
+		workspace: '',
+		subdir: '',
+		root: 'C:/Users/me/.dsh/image-studio',
+		git: false,
+		ignored: false,
+	},
 	storage: { root: 'C:/Users/me/.dsh/image-studio' },
 	stats: { total: 2, images: 1, videos: 1, favorites: 0 },
 };
@@ -220,13 +232,12 @@ test('the page renders before the host answers anything', () => {
 	const { components, render, textOf, findAll, react } = loadHarness();
 	const tree = render(react.createElement(components.ImagesPanel, {}));
 	assert.match(textOf(tree), /Изображения/);
-	// Only the variant picker is catalogue-independent; the model and aspect
-	// pickers wait for the host instead of rendering empty.
-	assert.equal(findAll(tree, 'select').length, 1);
-	assert.ok(findAll(tree, 'textarea').length >= 1, 'the prompt box belongs to the page');
+	assert.equal(findAll(tree, 'select').length, 0, 'the composer is not rendered until the person asks for it');
+	assert.equal(findAll(tree, 'textarea').length, 0, 'no prompt box takes space before Create image is pressed');
+	assert.ok(findAll(tree, 'button').some((node) => String(node.children.join('')).includes('Создать изображение')));
 });
 
-test('a loaded page shows the pickers, the counters and a card per entry', () => {
+test('a loaded page goes straight to the tabs, counters and gallery without the composer', () => {
 	const { components, render, textOf, findAll, seeds, react } = loadHarness();
 	seeds.set(components.ImagesPanel, { 0: loadedState, 1: [imageItem, videoItem] });
 
@@ -235,12 +246,20 @@ test('a loaded page shows the pickers, the counters and a card per entry', () =>
 
 	assert.match(text, /2 работ/);
 	assert.match(text, /v9\.9\.9/, 'the page says which version is running');
-	assert.equal(findAll(tree, 'select').length, 5, 'model, aspect, variants, tier and format for the default Runware provider');
-	assert.match(text, /Nano Banana 3/, 'the Runware model picker lists the catalogue');
-	assert.match(text, /\$0\.0336 за изображение/, 'the page shows the published price before generating');
+	assert.equal(findAll(tree, 'select').length, 0, 'no composer controls are permanently on screen');
+	assert.equal(findAll(tree, 'textarea').length, 0, 'the prompt box is hidden behind Create image');
+	assert.equal(/Nano Banana 3/.test(text), false, 'the model picker is not visible until the create form opens');
 	assert.match(text, /Галерея/);
 	assert.match(text, /Шаблоны/);
 	assert.match(text, /Картинки/);
+	assert.match(text, /Создать изображение/, 'the small create action is at the bottom');
+	assert.equal(findAll(tree, 'div').some((node) => node.props.className === 'dsh-is-library'), false,
+		'the media-source bar is not part of the panel');
+
+	const scroller = findAll(tree, 'div').find((node) => node.props.className === 'dsh-is-scrollarea');
+	assert.ok(scroller, 'the whole panel has one scroll surface');
+	assert.match(textOf(scroller), /Галерея/, 'the tabs live inside the scroll area');
+	assert.equal(/Создать изображение/.test(textOf(scroller)), false, 'the create action stays in the footer');
 
 	// Both entries render: an image and a video with its duration badge.
 	assert.equal(findAll(tree, 'img').length, 1);
@@ -249,6 +268,21 @@ test('a loaded page shows the pickers, the counters and a card per entry', () =>
 
 	// A configured key means the alert about a missing one is absent.
 	assert.equal(/Ключ Runware API не задан/.test(text), false);
+});
+
+test('the create action opens the composer with the model, tier and price controls', () => {
+	const { components, render, textOf, findAll, seeds, react } = loadHarness();
+	// Cell 30 is the composer-open state; the render suite seeds hook cells by index.
+	seeds.set(components.ImagesPanel, { 0: loadedState, 1: [], 30: true });
+
+	const tree = render(react.createElement(components.ImagesPanel, {}));
+	const text = textOf(tree);
+	assert.equal(findAll(tree, 'select').length, 5, 'model, aspect, variants, tier and format for the default Runware provider');
+	assert.equal(findAll(tree, 'textarea').length, 1, 'the prompt box appears only in the open composer');
+	assert.match(findAll(tree, 'textarea')[0].props.placeholder, /Опишите изображение/);
+	assert.match(text, /Nano Banana 3/, 'the Runware model picker lists the catalogue');
+	assert.match(text, /\$0\.0336 за изображение/, 'the composer shows the published price before generating');
+	assert.match(text, /Сгенерировать/);
 });
 
 test('a page without a key tells the person where to put it', () => {
@@ -347,7 +381,7 @@ test('the settings card summarises itself and renders its fields', () => {
 	const keyField = findAll(tree, 'input').find((node) => node.props.type === 'password');
 	assert.equal(keyField.props.value, '', 'the field starts empty and never carries a stored value');
 	assert.match(keyField.props.placeholder, /key_id:key_secret/);
-	assert.equal(findAll(tree, 'select').length, 5, 'provider, model, tier, aspect and variant defaults');
+	assert.equal(findAll(tree, 'select').length, 6, 'provider, model, tier, aspect, variant and library-source defaults');
 	assert.equal(findAll(tree, 'input').filter((node) => node.props.type === 'password').length, 2, 'one key field per provider');
 });
 
@@ -441,14 +475,14 @@ test('the montage tab says so when ffmpeg is missing instead of failing at build
 	assert.equal(findAll(tree, 'button').length, 0, 'no build action without ffmpeg');
 });
 
-test('the media-source switcher renders in the header and lists the projects', () => {
+test('the media-source switcher lives in the settings card and lists the projects', () => {
 	const { components, render, textOf, findAll, seeds, react } = loadHarness();
-	seeds.set(components.ImagesPanel, { 0: { ...loadedState, library: projectLibrary }, 1: [] });
-	const tree = render(react.createElement(components.ImagesPanel, {}));
+	seeds.set(components.StudioSettings, { 0: { ...loadedState, library: projectLibrary } });
+	const tree = render(react.createElement(components.StudioSettings, { view: 'settings' }));
 	const text = textOf(tree);
 
 	const bar = findAll(tree, 'div').find((node) => node.props.className === 'dsh-is-library');
-	assert.ok(bar, 'the page header carries the switcher');
+	assert.ok(bar, 'the plugin settings carry the switcher');
 	assert.match(text, /Источник медиа/);
 	assert.match(text, /Общая студия/, 'the shared studio stays an option');
 	assert.match(text, /site/);
@@ -465,8 +499,8 @@ test('the media-source switcher renders in the header and lists the projects', (
 test('the gitignore action appears only while a project is a repository without the entry', () => {
 	const { components, render, textOf, findAll, seeds, react } = loadHarness();
 	const page = (library) => {
-		seeds.set(components.ImagesPanel, { 0: { ...loadedState, library }, 1: [] });
-		return render(react.createElement(components.ImagesPanel, {}));
+		seeds.set(components.StudioSettings, { 0: { ...loadedState, library } });
+		return render(react.createElement(components.StudioSettings, { view: 'settings' }));
 	};
 
 	const dirty = page(projectLibrary);
@@ -488,7 +522,7 @@ test('the gitignore action appears only while a project is a repository without 
 
 test('the switcher still renders when the host has no workspace registry', () => {
 	const { components, render, textOf, findAll, seeds, react } = loadHarness();
-	seeds.set(components.ImagesPanel, {
+	seeds.set(components.StudioSettings, {
 		0: {
 			...loadedState,
 			library: {
@@ -501,16 +535,15 @@ test('the switcher still renders when the host has no workspace registry', () =>
 				root: 'C:/Users/me/.dsh/image-studio',
 			},
 		},
-		1: [],
 	});
-	const tree = render(react.createElement(components.ImagesPanel, {}));
+	const tree = render(react.createElement(components.StudioSettings, { view: 'settings' }));
 	const text = textOf(tree);
 
 	assert.match(text, /реестр воркспейсов/, 'the page says why no project is offered');
 	assert.match(text, /Общая студия/);
 	const source = findAll(tree, 'select').find((node) => String(node.props.value) === 'studio');
 	assert.equal(source.children.filter((child) => child && child.type === 'option').length, 1, 'only the shared studio is offered');
-	assert.ok(findAll(tree, 'textarea').length >= 1, 'the rest of the page still renders');
+	assert.match(text, /Ключ Runware API/, 'the rest of the settings card still renders');
 });
 
 test('the right sidebar card opens the same page and carries the plugin tile', () => {
@@ -560,10 +593,24 @@ test('the right sidebar card opens the same page and carries the plugin tile', (
 	const body = registered.filter((entry) => entry.options.name === 'sidebar.right.pane.tab');
 	assert.equal(body.length, 1);
 	assert.equal(body[0].options.key, components.MEDIA_TAB_ID);
-	assert.equal(body[0].component, components.ImagesPanel, 'the card shows the very same page as the sidebar');
+	assert.equal(body[0].component, components.ProjectMediaPanel, 'the card renders the compact variant of the same page');
 
 	const titles = registered.filter((entry) => entry.options.name === 'sidebar.right.pane.tab.title');
 	assert.equal(titles.length, 1);
 	assert.equal(titles[0].options.key, components.MEDIA_TAB_ID);
 	assert.equal(registered.some((entry) => entry.options.name === 'rightbar'), false, 'the single-occupancy seat is left alone');
+});
+
+test('the compact right-sidebar layout drops the page title and the permanent composer chrome', () => {
+	const { components, render, textOf, findAll, seeds, react } = loadHarness();
+	seeds.set(components.ImagesPanel, { 0: loadedState, 1: [imageItem] });
+	const tree = render(react.createElement(components.ImagesPanel, { compact: true }));
+	const text = textOf(tree);
+	assert.equal(findAll(tree, 'h1').length, 0, 'no repeated Images heading inside the right panel');
+	assert.match(text, /Галерея/);
+	assert.match(text, /Шаблоны/);
+	assert.match(text, /Монтаж/);
+	assert.match(text, /Создать изображение/);
+	assert.equal(findAll(tree, 'select').length, 0);
+	assert.equal(findAll(tree, 'textarea').length, 0);
 });

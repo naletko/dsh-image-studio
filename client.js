@@ -43,6 +43,7 @@ window.__ModuleLoader__.load({
 				title: 'Изображения',
 				subtitle: 'Генерация через Runware и fal.ai, галерея всех работ и оживление кадра в Kling',
 				promptPlaceholder: 'Опишите изображение…',
+				createImage: 'Создать изображение',
 				generate: 'Сгенерировать',
 				generateMore: 'Ещё раз',
 				stop: 'Скрыть прогресс',
@@ -80,7 +81,7 @@ window.__ModuleLoader__.load({
 				filterFavorites: 'Избранное',
 				searchPlaceholder: 'Поиск по промпту',
 				emptyTitle: 'Пока пусто',
-				emptyHint: 'Опишите первое изображение выше или начните с шаблона.',
+				emptyHint: 'Нажмите «Создать изображение» или начните с шаблона.',
 				emptyFiltered: 'Ничего не найдено',
 				queued: 'В очереди',
 				running: 'Рендерится',
@@ -176,6 +177,7 @@ window.__ModuleLoader__.load({
 				mediaPanel: 'Медиа проекта',
 				mediaPanelHint: 'Галерея, генерация и монтаж проекта в панели справа',
 				libraryTitle: 'Источник медиа',
+				librarySettingsTitle: 'Библиотека',
 				librarySource: 'Источник',
 				libraryStudio: 'Общая студия',
 				librarySubdir: 'Подпапка',
@@ -196,6 +198,7 @@ window.__ModuleLoader__.load({
 				title: 'Images',
 				subtitle: 'Generate with Runware and fal.ai, browse every result, and animate the winner with Kling',
 				promptPlaceholder: 'Describe an image…',
+				createImage: 'Create image',
 				generate: 'Generate',
 				generateMore: 'Generate again',
 				stop: 'Hide progress',
@@ -233,7 +236,7 @@ window.__ModuleLoader__.load({
 				filterFavorites: 'Favourites',
 				searchPlaceholder: 'Search prompts',
 				emptyTitle: 'Nothing here yet',
-				emptyHint: 'Describe your first image above, or start from a template.',
+				emptyHint: 'Press Create image or start from a template.',
 				emptyFiltered: 'No matches',
 				queued: 'Queued',
 				running: 'Rendering',
@@ -329,6 +332,7 @@ window.__ModuleLoader__.load({
 				mediaPanel: 'Project media',
 				mediaPanelHint: 'The project gallery, generation and montage in the right panel',
 				libraryTitle: 'Media source',
+				librarySettingsTitle: 'Library',
 				librarySource: 'Source',
 				libraryStudio: 'Shared studio',
 				librarySubdir: 'Subfolder',
@@ -558,8 +562,9 @@ window.__ModuleLoader__.load({
 	color: var(--dsw-alias-label-primary, #e9ecf1);
 	font-family: var(--dsw-font-family, ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif);
 	padding: calc(var(--dsw-frame-top-clearance, 48px) + 18px) 26px 22px;
-	box-sizing: border-box; overflow: hidden;
+	box-sizing: border-box; overflow: hidden; position: relative;
 }
+.dsh-is-compact { padding: 12px 14px 10px; }
 .dsh-is-head { display: flex; align-items: flex-end; justify-content: space-between; gap: 16px; }
 .dsh-is-title { font-size: 26px; font-weight: 600; margin: 0; letter-spacing: -0.01em; }
 .dsh-is-subtitle { margin: 5px 0 0; font-size: 13px; color: var(--dsw-alias-label-tertiary, #8b93a1); }
@@ -577,13 +582,18 @@ window.__ModuleLoader__.load({
 .dsh-is-banner button { margin-left: auto; }
 
 .dsh-is-composer {
-	margin-top: 16px; border: 1px solid var(--dsw-alias-border-l2, rgba(255,255,255,0.10));
+	border: 1px solid var(--dsw-alias-border-l2, rgba(255,255,255,0.10));
 	border-radius: var(--dsw-radius-lg, 14px);
 	background: var(--dsw-alias-bg-layer-1, rgba(255,255,255,0.02));
-	padding: 12px 12px 10px;
-	display: flex; flex-direction: column; gap: 10px;
+	padding: 16px; margin-top: 12px;
+	display: flex; flex-direction: column; gap: 12px;
 	box-shadow: var(--dsw-elevation-prominent, 0 10px 30px rgba(0,0,0,0.18));
 }
+.dsh-is-sheet-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.dsh-is-sheet-head h3 { margin: 0; font-size: 15px; font-weight: 600; }
+.dsh-is-footer { flex: 0 0 auto; display: flex; align-items: center; justify-content: flex-end; flex-wrap: wrap; gap: 8px 12px; padding-top: 10px; }
+.dsh-is-create { padding: 6px 12px; }
+.dsh-is-content { margin-top: 12px; }
 .dsh-is-prompt {
 	width: 100%; min-height: 54px; max-height: 180px; resize: vertical; box-sizing: border-box;
 	background: transparent; border: none; outline: none; color: inherit;
@@ -619,7 +629,8 @@ window.__ModuleLoader__.load({
 .dsh-is-button-primary:hover { background: var(--dsw-alias-button-primary-hover, #325fd6); }
 .dsh-is-button-danger:hover { background: var(--dsw-alias-interactive-bg-hover-danger, rgba(229,100,106,0.16)); color: var(--dsw-alias-state-error-primary, #e5646a); }
 
-.dsh-is-tabs { display: flex; gap: 4px; margin-top: 18px; align-items: center; }
+.dsh-is-tabs { display: flex; gap: 4px; margin-top: 18px; align-items: center; flex-wrap: wrap; }
+.dsh-is-compact .dsh-is-tabs { margin-top: 10px; }
 .dsh-is-tab {
 	background: transparent; border: none; color: var(--dsw-alias-label-tertiary, #8b93a1);
 	padding: 7px 12px; border-radius: var(--dsw-radius-sm, 8px); font: inherit; font-size: 13.5px; cursor: pointer;
@@ -646,7 +657,7 @@ window.__ModuleLoader__.load({
 	color: inherit; font: inherit; font-size: 12.5px; padding: 5px 10px; min-width: 190px;
 }
 
-.dsh-is-scroll { flex: 1 1 auto; min-height: 0; overflow-y: auto; margin-top: 14px; padding-right: 4px; }
+.dsh-is-scrollarea { flex: 1 1 auto; min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding-right: 4px; }
 .dsh-is-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 14px; }
 .dsh-is-card {
 	position: relative; border: 1px solid var(--dsw-alias-border-l2, rgba(255,255,255,0.08));
@@ -754,6 +765,7 @@ window.__ModuleLoader__.load({
 	padding: 10px 12px; border: 1px solid var(--dsw-alias-border-l2, rgba(255,255,255,0.08));
 	border-radius: var(--dsw-radius-lg, 12px);
 }
+.dsh-is-settings .dsh-is-library { margin-top: 0; }
 .dsh-is-library-label { font-size: 12px; font-weight: 600; color: var(--dsw-alias-label-secondary, #b8bfca); }
 .dsh-is-library .dsh-is-input { width: auto; min-width: 180px; }
 .dsh-is-library-root {
@@ -1035,6 +1047,18 @@ window.__ModuleLoader__.load({
 							}, [1, 2, 3, 4].map((count) => h('option', { key: count, value: String(count) }, String(count))))),
 						h('button', { className: 'dsh-is-button', disabled: busy, onClick: () => void saveDefaults() }, dict.save))
 						: h('p', { className: 'dsh-is-hint' }, '…')),
+
+				state && state.library
+					? h('div', { className: 'dsh-is-section' },
+						h('h3', null, dict.librarySettingsTitle),
+						h(LibraryBar, {
+							library: state.library,
+							dict,
+							onChanged: load,
+							onNotice: setMessage,
+							onError: setError,
+						}))
+					: null,
 
 				h(UpdateSection, { upd, dict }),
 
@@ -1658,7 +1682,7 @@ window.__ModuleLoader__.load({
 		}
 
 		/** The Images page: prompt bar, templates, gallery, and the lightbox. */
-		function ImagesPanel() {
+		function ImagesPanel({ compact = false } = {}) {
 			const dict = strings();
 			useStyles();
 
@@ -1758,6 +1782,18 @@ window.__ModuleLoader__.load({
 
 			// Declared last so the hook order above stays what the render tests seed.
 			const upd = useUpdate();
+			const [composerOpen, setComposerOpen] = useState(false);
+			const scrollRef = useRef(null);
+			const openComposer = () => {
+				setError('');
+				setComposerOpen(true);
+				setTimeout(() => {
+					const view = scrollRef.current;
+					if (view && typeof view.scrollTo === 'function') view.scrollTo({ top: 0 });
+					else if (view) view.scrollTop = 0;
+					if (promptRef.current) promptRef.current.focus();
+				}, 0);
+			};
 
 			// The local provider's own state. It comes after `useUpdate` on purpose:
 			// the render suite seeds hook cells by index, and a state added above
@@ -1961,6 +1997,7 @@ window.__ModuleLoader__.load({
 						}),
 					});
 					setJob(body.job);
+					setComposerOpen(false);
 				} catch (failure) {
 					setError(failure.message);
 				}
@@ -1995,11 +2032,12 @@ window.__ModuleLoader__.load({
 				setPrompt(templatePrompt(template, dict));
 				if (template.aspect && catalog && catalog.aspects.includes(template.aspect)) setAspect(template.aspect);
 				setTab('gallery');
-				setTimeout(() => { if (promptRef.current) promptRef.current.focus(); }, 0);
+				openComposer();
 			};
 
-			return h('div', { className: 'dsh-is-root' },
-				h('div', { className: 'dsh-is-head' },
+			return h('div', { className: compact ? 'dsh-is-root dsh-is-compact' : 'dsh-is-root' },
+				h('div', { className: 'dsh-is-scrollarea', ref: scrollRef },
+				compact ? null : h('div', { className: 'dsh-is-head' },
 					h('div', null,
 						h('h1', { className: 'dsh-is-title' }, dict.title),
 						h('p', { className: 'dsh-is-subtitle' }, dict.subtitle)),
@@ -2018,16 +2056,6 @@ window.__ModuleLoader__.load({
 							`${state.stats.total} ${dict.itemsCount} · ${state.stats.images} / ${state.stats.videos}`,
 							state.version ? h('span', { title: dict.versionTitle }, ` · v${state.version}`) : null) : null)),
 
-				state && state.library
-					? h(LibraryBar, {
-						library: state.library,
-						dict,
-						onChanged: () => { void refreshState(); void refreshGallery(); },
-						onNotice: setNotice,
-						onError: setError,
-					})
-					: null,
-
 				!keyReady && keyNeeded && state
 					? h('div', { className: 'dsh-is-banner dsh-is-banner-error' },
 						h('span', null, provider === 'runware'
@@ -2041,7 +2069,14 @@ window.__ModuleLoader__.load({
 					: null,
 				notice !== '' ? h('div', { className: 'dsh-is-banner dsh-is-banner-ok' }, h('span', null, notice)) : null,
 
-				h('div', { className: 'dsh-is-composer' },
+				composerOpen ? h('div', { className: 'dsh-is-composer', 'aria-label': dict.createImage },
+					h('div', { className: 'dsh-is-sheet-head' },
+						h('h3', null, dict.createImage),
+						h('button', {
+							className: 'dsh-is-icon-button',
+							'aria-label': dict.close,
+							onClick: () => setComposerOpen(false),
+						}, h(IconClose, { size: 16 }))),
 					h('textarea', {
 						ref: promptRef,
 						className: 'dsh-is-prompt',
@@ -2135,8 +2170,8 @@ window.__ModuleLoader__.load({
 							className: 'dsh-is-button dsh-is-button-primary',
 							disabled: busy || (keyNeeded && !keyReady),
 							onClick: () => void generate(),
-						}, busy ? dict.generateMore : dict.generate))),
-				estimate && selectedModel
+						}, busy ? dict.generateMore : dict.generate))) : null,
+				composerOpen && estimate && selectedModel
 					? h('div', { className: 'dsh-is-chips', title: selectedModel.note },
 						h('span', { className: 'dsh-is-hint' },
 							`${dict.priceEstimate}: $${estimate.pricePerImage.toFixed(4)} ${dict.pricePerImage} × ${estimateCount} = $${estimate.total.toFixed(4)}`
@@ -2146,7 +2181,7 @@ window.__ModuleLoader__.load({
 
 				// The local provider's own row: the address, the one control that proves
 				// whether anything is listening there, and that answer verbatim.
-				catalog && provider === 'local'
+				composerOpen && catalog && provider === 'local'
 					? h('div', { className: 'dsh-is-chips' },
 						h('span', { className: 'dsh-is-field' }, dict.localUrl,
 							h('input', {
@@ -2249,7 +2284,7 @@ window.__ModuleLoader__.load({
 						}, `${id} ✕`)))
 					: null,
 
-				h('div', { className: 'dsh-is-scroll' },
+				h('div', { className: 'dsh-is-content' },
 					tab === 'montage' && catalog
 						? h(MontageTab, {
 							catalog,
@@ -2283,7 +2318,26 @@ window.__ModuleLoader__.load({
 									onToggleFavorite: toggleFavorite,
 									onDelete: remove,
 									onCopyPrompt: copyPrompt,
-								})))),
+								}))))),
+
+				!composerOpen || busy
+					? h('div', { className: 'dsh-is-footer' },
+						busy
+							? h('div', { className: 'dsh-is-progress' },
+								h('span', { className: 'dsh-is-spinner' }),
+								h('span', null,
+									job.status === 'queued' ? dict.queued : dict.running,
+									typeof job.queuePosition === 'number' ? ` · ${dict.position} ${job.queuePosition}` : '',
+									readyItems > 0 ? ` · ${readyItems}/${(job.request && job.request.count) || readyItems}` : ''))
+							: null,
+						!composerOpen
+							? h('button', {
+								className: 'dsh-is-button dsh-is-button-primary dsh-is-create',
+								disabled: state === null || busy,
+								onClick: openComposer,
+							}, '＋ ', dict.createImage)
+							: null)
+					: null,
 
 				preview && catalog
 					? h(Lightbox, {
@@ -2295,6 +2349,11 @@ window.__ModuleLoader__.load({
 						onError: setError,
 					})
 					: null);
+		}
+
+		/** The same gallery in the right sidebar: no big title and tighter padding. */
+		function ProjectMediaPanel() {
+			return h(ImagesPanel, { compact: true });
 		}
 
 		//#endregion
@@ -2351,7 +2410,7 @@ window.__ModuleLoader__.load({
 			// a client module, and rendering these components outside a browser is
 			// the only way to prove the page does not throw on real data.
 			__test: {
-				ImagesPanel, MontageTab, StudioSettings, Lightbox, GalleryCard, LibraryBar, MediaMark, MediaTabTitle,
+				ImagesPanel, ProjectMediaPanel, MontageTab, StudioSettings, Lightbox, GalleryCard, LibraryBar, MediaMark, MediaTabTitle,
 				mediaTabDefinition, MEDIA_TAB_ID, MEDIA_KIND, STRINGS,
 			},
 
@@ -2383,7 +2442,7 @@ window.__ModuleLoader__.load({
 				ctx.slots.inject('sidebar.right.pane.tab', () => ctx.slots.register({
 					name: 'sidebar.right.pane.tab',
 					key: MEDIA_TAB_ID,
-				}, ImagesPanel));
+				}, ProjectMediaPanel));
 
 				ctx.slots.inject('sidebar.right.pane.tab.title', () => ctx.slots.register({
 					name: 'sidebar.right.pane.tab.title',

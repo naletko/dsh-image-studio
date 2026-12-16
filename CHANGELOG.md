@@ -4,6 +4,22 @@ Notable changes to `dsh-image-studio`, newest first. The version in
 [package.json](package.json) is the one running; [compatibility.json](compatibility.json) lists the DSH cores each
 release was qualified against.
 
+## 0.7.0
+
+- **The panel opens on the gallery again.** The prompt composer is no longer permanent: the page and the right-sidebar
+  tab show the Gallery / Templates / Montage tabs, filters, count and the grid immediately. A small **＋ Create image**
+  button in a bottom footer opens the composer only when it is needed; it scrolls the panel to the form and focuses the
+  prompt. Generating closes the composer and leaves a compact progress line, so the gallery stays visible.
+- **Whole-panel scrolling.** The panel has one scroll surface containing the tabs, filters and content; only the small
+  footer with Create image (and job progress) stays fixed. The old inner gallery-only scroller is gone.
+- **Library controls moved out of the panel.** The **Source / Project / Subfolder / Apply / .gitignore** block lives in
+  the plugin settings card under **Library**. The gallery panel no longer spends space on media-source controls.
+- **A quieter right-sidebar layout.** The right-sidebar variant drops the repeated Images title and subtitle, tightens
+  padding, and still uses the same gallery, templates, montage, lightbox and create form as the main page.
+- **Tests.** Rendering tests cover the closed composer, the opened composer with its price controls, the single scroll
+  surface, the absence of the media-source bar from the panel, the library block in settings, and the compact sidebar
+  layout. README and Russian README diagrams and instructions are updated.
+
 ## 0.6.0
 
 - **Clickable model choice in the chat.** `runware_choose` asks through the Harness `userQuestions` seam — the same

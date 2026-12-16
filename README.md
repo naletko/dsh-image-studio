@@ -12,15 +12,12 @@ straight from the conversation — after you choose.
 ```text
 Images
 ┌────────────────────────────────────────────────────────────────────────────┐
-│ Describe an image…                                                         │
-│  Provider: Runware ▾  Model: Nano Banana 3 ▾  1K ▾  PNG ▾  Aspect: 1:1 ▾   │
-│  Variants: 4 ▾    $0.0336 per image × 4 = $0.1344      [Generate]           │
-├────────────────────────────────────────────────────────────────────────────┤
 │  Gallery | Templates | Montage    All · Images · Videos · Favourites        │
 │                                   [Import by link]  [Search prompts]        │
 │  ┌────────┐ ┌────────┐ ┌────────┐ ┌────────┐                                │
 │  │  🖼     │ │  🖼     │ │  🎬 5s │ │  🖼     │  click → lightbox             │
 │  └────────┘ └────────┘ └────────┘ └────────┘  → Animate in Kling            │
+│                                                        [＋ Create image]     │
 └────────────────────────────────────────────────────────────────────────────┘
 ```
 
@@ -29,15 +26,17 @@ Images
 1. **Install** the plugin (see [Install](#install)) and open **Images** in the sidebar.
 2. **Paste your Runware API key** into **Settings → Plugins → Image Studio** and press **Save**. A fal.ai key is
    optional and lives in the same card: see [Keys — Runware and fal.ai](#keys--runware-and-falai).
-3. **Describe an image**, pick the provider, model, tier, format, aspect and variant count. The line under the
-   controls shows the published estimate, then press **Generate**.
+3. Press **＋ Create image** at the bottom when you need a picture. The composer opens with the prompt, provider,
+   model, tier, format, aspect and variant count; the line under the controls shows the published estimate, then press
+   **Generate**. The gallery stays the default view.
 4. Click a result: the lightbox downloads the original, copies the prompt, marks a favourite, and offers
    **Animate in Kling**.
 
 ## What you get
 
-- **A real page, not a chat message.** The sidebar gains an **Images** entry; the page holds a prompt bar, the model and
-  aspect pickers, a variant count from 1 to 8, and the gallery underneath.
+- **A real page, not a chat message.** The sidebar gains an **Images** entry. It opens on the gallery, templates and
+  montage tabs; **＋ Create image** at the bottom opens the small composer only when you need it. The whole panel is one
+  scroll surface, and the right-sidebar variant drops the repeated page title and uses tighter padding.
 - **Runware underneath, and it is the default.** The curated menu currently covers Nano Banana 3, Nano Banana 2.1,
   Nano Banana 2 Lite, GPT Image 2.6 Flare and Sunburst, Kling IMAGE 4.0 and 3.0, FLUX 3 Image Klein, Seedream 5.0
   Flash and Recraft V4 Pro Vector. Models are addressed by Runware AIR such as `google:gemini-nano-banana@3`; the SVG
@@ -61,8 +60,9 @@ Images
   browsing costs nothing, survives a restart, and works while the provider is down. Favourites, prompt search and
   per-kind filters narrow the grid.
 - **The gallery can live inside a project.** The shared studio under `<DSH_HOME>/image-studio` is the default; the
-  **Media source** control in the page header can point the same page at `<project>/dsh-media` instead, so screenshots
-  and clips sit beside the code they belong to. The root is resolved per request, so the switch needs no restart.
+  **Library** section of the plugin settings can point the same page at `<project>/dsh-media` instead, so screenshots
+  and clips sit beside the code they belong to. The root is resolved per request, so the switch needs no restart. The
+  panel itself shows none of these controls.
 - **A card in the right panel too.** On a harness whose right sidebar exposes a tab registry, the plugin adds a
   **Project media** entry that opens the same page, so the gallery can stay beside the terminal.
 - **Import by link.** Paste a direct `http(s)` link to an image or a video and it is downloaded into the same gallery.
@@ -364,11 +364,11 @@ cannot ask the package manager for something else.
 
 ## Where the library lives
 
-The media can live in one of two places. The **Media source** control in the page header chooses which, and the same
-choice can be made from configuration with the `library*` keys:
+The media can live in one of two places. The **Library** section of **Settings → Plugins → Image Studio** chooses which,
+and the same choice can be made from configuration with the `library*` keys:
 
 ```text
-Media source:  Source: Shared studio ▾   Subfolder: ▾   [Apply]   Folder: <the root in use>
+Library:  Source: Shared studio ▾   Subfolder: ▾   [Apply]   Folder: <the root in use>
 
 librarySource: studio                                  →  <DSH_HOME>/image-studio
 librarySource: workspace, libraryWorkspace: /path/to/project, librarySubdir: shots/2026

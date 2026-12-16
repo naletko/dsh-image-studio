@@ -1,7 +1,7 @@
 # Agent installation guide
 
 Use this guide when someone asks you to install, update, verify, or remove `dsh-image-studio` in a DeepSeek Harness
-profile. Current release: **dsh-image-studio@0.6.0**, qualified against DSH core **0.3.0-rc.2**.
+profile. Current release: **dsh-image-studio@0.7.0**, qualified against DSH core **0.3.0-rc.2**.
 
 ## Safety
 
@@ -62,7 +62,8 @@ keys under different names.
 
 The gallery is not pinned to the shared studio any more: it can live inside a project, beside the code it belongs to.
 `GET /api/image-studio/state` reports a `library` block (`source`, `workspaces`, `workspace`, `subdir`, `root`, `git`,
-`ignored`), and the page's library control writes the same keys through `POST /api/image-studio/config`.
+`ignored`), and the **Library** section of the plugin settings card writes the same keys through
+`POST /api/image-studio/config`. The gallery panel itself carries no library controls.
 
 | Key | Accepts | Default |
 |---|---|---|
